@@ -1510,6 +1510,39 @@ setInterval(async()=>{
   }catch(e){}
 },8000);
 
+// ─── NEW-VERSION CHECK ───────────────────────────────────────────────────────
+// A phone or iPad can keep this page open for days, running old code after an
+// update goes live. Compare the published page's ETag with the one this copy
+// loaded with; when it changes, show a refresh bar (and refresh automatically
+// if nobody is mid-task on the start screen).
+let appLoadedVersion = null;
+async function appPublishedVersion() {
+  try {
+    const res = await fetch('/?version-check=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    return res.headers.get('etag') || res.headers.get('last-modified');
+  } catch(e) { return null; }
+}
+async function appIsOutdated() {
+  if(!appLoadedVersion) return false;
+  const now = await appPublishedVersion();
+  const outdated = !!now && now !== appLoadedVersion;
+  if(outdated) appShowUpdateBar();
+  return outdated;
+}
+function appShowUpdateBar() {
+  if(document.getElementById('app-update-bar')) return;
+  const onStartScreen = document.querySelector('.screen.active')?.id === 's-role';
+  if(onStartScreen) { location.reload(); return; }
+  const bar = document.createElement('div');
+  bar.id = 'app-update-bar';
+  bar.innerHTML = '✨ A new version of the Do List is ready. <button onclick="location.reload()" style="margin-left:10px;padding:5px 14px;border:none;border-radius:999px;background:#fff;color:#174854;font-weight:700;font-family:inherit;cursor:pointer;">Tap to refresh</button>';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100000;background:#174854;color:#fff;text-align:center;padding:9px 12px;font:600 13px DM Sans,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2);';
+  document.body.appendChild(bar);
+}
+appPublishedVersion().then(v => { appLoadedVersion = v; });
+setInterval(appIsOutdated, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') appIsOutdated(); });
+
 // ─── HELPERS ────────────────────────────────────────────────────────────────
 const now=()=>new Date();
 function getMonday(){const d=new Date(),day=d.getDay(),m=new Date(d);m.setDate(d.getDate()-(day===0?6:day-1));m.setHours(0,0,0,0);return m.getTime();}
@@ -8412,6 +8445,13 @@ async function promptMissedShiftPenalty(missedLabel, fieldPrefix) {
 }
 
 async function signOffChecklist() {
+  // Opening/closing sign-offs drive streaks, close ratings and penalties, so
+  // they must never run on an outdated copy of the app left open for days
+  // (that's how a Team Lead close got treated as "missed" on 2026-11-22).
+  if((currentChecklistKey === 'manager_opening' || currentChecklistKey === 'manager_closing') && await appIsOutdated()) {
+    if(confirm('The Do List has been updated since this page was opened. Refresh now before signing off? Your checklist progress is saved.')) location.reload();
+    return;
+  }
   const items = ALL_CHECKLISTS[currentChecklistKey] || [];
   let done = 0;
   items.forEach(i => {
