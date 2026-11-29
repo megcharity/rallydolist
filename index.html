@@ -1148,6 +1148,11 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
       <div class="role-card-name">Team Lead Shift Review</div>
       <div style="font-size:11px;color:rgba(23,72,84,.55);margin-top:5px;">Enter the shared Team Lead password</div>
     </a>
+    <a class="role-card" href="/pickle-champs.html" style="text-decoration:none;">
+      <div class="role-card-icon">🏓</div>
+      <div class="role-card-name">Pickle Champs</div>
+      <div style="font-size:11px;color:rgba(23,72,84,.55);margin-top:5px;">Shift report · enter the Pickle Champs PIN</div>
+    </a>
     <!-- Team Updates — held back, not needed yet (Megan, 2026-11-05).
     Re-add this card to bring it back:
     <div class="role-card" data-role="updates" onclick="openTeamUpdatesScreen()">
@@ -7013,6 +7018,32 @@ const ALL_CHECKLISTS = {
   {"id":"tl_open_floorchart","section":"Opening","type":"check","text":"Fill out the floor chart"},
   {"id":"tl_open_lineup","section":"Opening","type":"check","text":"Review the lineup with every associate as they arrive"}
 ],
+"pickle_am": [
+  {"id": "pickle_menus", "section": "Before", "text": "Before: Menus and QR codes are out", "type": "check"},
+  {"id": "pickle_cushions", "section": "Before", "text": "Before: All cushions are out", "type": "check"},
+  {"id": "pickle_water", "section": "Before", "text": "Before: Water is full and cups are available", "type": "check"},
+  {"id": "pickle_towels", "section": "Before", "text": "Before: Towels are available when it’s hot", "type": "check"},
+  {"id": "pickle_lounges", "section": "Before", "text": "Before: Court lounges are clean: no debris under the tables, no trash in the lounges, no rings on tables", "type": "check"},
+  {"id": "pickle_courts", "section": "Before", "text": "Before: Courts are clear of debris, leaves and dirt", "type": "check"},
+  {"id": "pickle_gear_out", "section": "Before", "text": "Before: Basket, balls and about 8 paddles brought out", "type": "check"},
+  {"id": "pickle_balls_in", "section": "After", "text": "After: All balls collected (no balls left on courts)", "type": "check"},
+  {"id": "pickle_paddles_in", "section": "After", "text": "After: All paddles brought in", "type": "check"},
+  {"id": "pickle_parking", "section": "After", "text": "After: Check the parking lot for balls", "type": "check"},
+  {"id": "pickle_trash", "section": "After", "text": "After: Let the manager know if any trash is overflowing", "type": "check"}
+],
+"pickle_pm": [
+  {"id": "pickle_menus", "section": "Before", "text": "Before: Menus and QR codes are out", "type": "check"},
+  {"id": "pickle_cushions", "section": "Before", "text": "Before: All cushions are out", "type": "check"},
+  {"id": "pickle_water", "section": "Before", "text": "Before: Water is full and cups are available", "type": "check"},
+  {"id": "pickle_towels", "section": "Before", "text": "Before: Towels are available when it’s hot", "type": "check"},
+  {"id": "pickle_lounges", "section": "Before", "text": "Before: Court lounges are clean: no debris under the tables, no trash in the lounges, no rings on tables", "type": "check"},
+  {"id": "pickle_courts", "section": "Before", "text": "Before: Courts are clear of debris, leaves and dirt", "type": "check"},
+  {"id": "pickle_gear_out", "section": "Before", "text": "Before: Basket, balls and about 8 paddles brought out", "type": "check"},
+  {"id": "pickle_balls_in", "section": "After", "text": "After: All balls collected (no balls left on courts)", "type": "check"},
+  {"id": "pickle_paddles_in", "section": "After", "text": "After: All paddles brought in", "type": "check"},
+  {"id": "pickle_parking", "section": "After", "text": "After: Check the parking lot for balls", "type": "check"},
+  {"id": "pickle_trash", "section": "After", "text": "After: Let the manager know if any trash is overflowing", "type": "check"}
+],
 "teamlead_closing": [
   {"id":"tl_guests_clear","section":"Closing","type":"check","text":"Final walkthrough: confirm guests and staff are out of all areas"},
   {"id":"tl_area_reset","section":"Closing","type":"check","text":"Reset courts and lounges: clear glassware and plates, sweep courts, wipe rails, and straighten seating"},
@@ -8737,6 +8768,8 @@ const CL_LABELS = {
   barista_monthly:  { role:'Barista',    type:'Monthly', label:'Monthly Tasks',            icon:'🗓' },
   teamlead_opening: { role:'Team Lead',  type:'Daily',   label:'Opening Checklist',        icon:'🌅' },
   teamlead_closing: { role:'Team Lead',  type:'Daily',   label:'Closing Checklist',        icon:'🌙' },
+  pickle_am:        { role:'Pickle Champs', type:'Daily', label:'AM Running Checklist',     icon:'🌅' },
+  pickle_pm:        { role:'Pickle Champs', type:'Daily', label:'PM Running Checklist',     icon:'🌙' },
 };
 
 // Load checklist config from Supabase — call on app load
@@ -8863,7 +8896,7 @@ function clEditorRenderSection(key) {
         ${itemsHtml}
         <div class="cl-editor-add-row" style="margin-top:12px;">
           <input type="text" id="cl-add-text-${key}" placeholder="New item text…" onkeydown="if(event.key==='Enter')clEditorAddItem('${key}')">
-          ${key.startsWith('teamlead_') ? '' : `<input type="text" id="cl-add-sec-${key}" placeholder="Section (e.g. Opening Duties)" style="max-width:180px;">
+          ${(key.startsWith('teamlead_') || key.startsWith('pickle_')) ? '' : `<input type="text" id="cl-add-sec-${key}" placeholder="Section (e.g. Opening Duties)" style="max-width:180px;">
           <select id="cl-add-type-${key}">
             <option value="check">✓ Check</option>
             <option value="rate">⭐ Rate</option>
@@ -8927,8 +8960,11 @@ function clEditorAddItem(key) {
   if (!text) { textEl.focus(); return; }
 
   const isTeamLead = key.startsWith('teamlead_');
-  const section = isTeamLead ? (key === 'teamlead_opening' ? 'Opening' : 'Closing') : (secEl?.value.trim() || 'General');
-  const type    = isTeamLead ? 'check' : (typeEl?.value || 'check');
+  const isPickle = key.startsWith('pickle_');
+  const section = isTeamLead ? (key === 'teamlead_opening' ? 'Opening' : 'Closing')
+    : isPickle ? (key === 'pickle_am' ? 'AM' : 'PM')
+    : (secEl?.value.trim() || 'General');
+  const type    = (isTeamLead || isPickle) ? 'check' : (typeEl?.value || 'check');
   const id      = `${key}_${Date.now()}`;
 
   if (!ALL_CHECKLISTS[key]) ALL_CHECKLISTS[key] = [];

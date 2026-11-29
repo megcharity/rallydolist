@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pickle Champs Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--teal:#174854;--cream:#fbf6ed;--border:rgba(23,72,84,.16);--muted:rgba(23,72,84,.58);--green:#4e622c;--coral:#c04020;--peach:#f7a582;--peach-soft:#fdebe1}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--cream);color:var(--teal);font:14px 'DM Sans',sans-serif}
+    button,input,textarea,select{font:inherit}
+    /* iPad/iPhone: Safari zooms on focus when text is under 16px; also skip the double-tap delay. */
+    input,textarea,select{font-size:16px}
+    button,label,input,select,textarea{touch-action:manipulation}
+    button{cursor:pointer}
+    .wrap{max-width:900px;margin:0 auto;padding:18px 16px 80px}
+    .back-link{display:inline-flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+    h1{font:500 27px 'Cormorant Garamond',serif;margin:0}
+    .sub,.hint{color:var(--muted);font-size:12px;line-height:1.55}
+    .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 6px 22px rgba(23,72,84,.04)}
+    .tabs{display:inline-flex;gap:4px;padding:5px;background:var(--peach-soft);border:1.5px solid #f9c9b2;border-radius:999px;margin-top:14px}
+    .tabs button{padding:8px 22px;border:none;border-radius:999px;background:transparent;font-weight:700;color:#a5543a}
+    .tabs button.on{background:var(--peach);color:var(--teal);box-shadow:0 2px 6px rgba(245,134,100,.35)}
+    .section-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .field{margin:8px 0}
+    .field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+    .field input,.field textarea,.field select{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--teal)}
+    .field textarea{min-height:74px;resize:vertical}
+    .wide{grid-column:1/-1}
+    .block{border:1px solid var(--border);border-radius:9px;padding:12px;margin:10px 0;background:#fffdf9}
+    .block h3{margin:0 0 6px;font-size:13px}
+    .count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .count-row select{width:90px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--teal)}
+    .checklist{display:grid;gap:8px}
+    .check-item{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid var(--border);border-radius:8px;line-height:1.4;background:#fff}
+    .check-item input{margin-top:3px;width:18px;height:18px;accent-color:var(--teal)}
+    .notice{padding:11px 13px;border-radius:8px;background:#f4efe4;line-height:1.5;margin-top:12px}
+    .notice.success{background:#eef4e9;color:var(--green)}
+    .notice.error{background:#fff1ed;color:var(--coral)}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+    .actions button{padding:11px 16px;border-radius:8px;border:1px solid var(--teal);font-weight:700;background:#fff;color:var(--teal)}
+    .actions button.primary{background:var(--teal);color:#fff}
+    .actions button.final{background:var(--green);border-color:var(--green);color:#fff}
+    .status{min-height:18px;color:var(--muted);font-size:12px;margin-top:8px}
+    .ro{padding:9px 11px;border-radius:7px;background:#f6f3ec;min-height:38px;white-space:pre-wrap}
+    .past{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .past input{padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-size:16px;color:var(--teal);background:#fff}
+    @media(max-width:640px){.grid{grid-template-columns:1fr}.card{padding:14px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back-link" href="/">← Back</a>
+    <header class="top">
+      <div>
+        <h1>🏓 Pickle Champs Report</h1>
+        <div class="sub" id="date-label">Pickle Champs</div>
+      </div>
+      <div class="past" id="past-picker" hidden>
+        <span>📅 View a past report</span>
+        <input type="date" id="past-date" onchange="pcViewDate(this.value)">
+      </div>
+    </header>
+    <div id="content" class="card"></div>
+  </main>
+  <datalist id="pc-program-names">
+    <option value="Open Play"></option><option value="Clinic"></option><option value="League"></option>
+    <option value="Drop-In"></option><option value="Ladder"></option><option value="Private Lesson"></option>
+    <option value="Round Robin"></option>
+  </datalist>
+  <script>
+    const SUPA = 'https://dndnkvxefjgcufllkkpj.supabase.co';
+    const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRuZG5rdnhlZmpnY3VmbGxra3BqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDU5MTAsImV4cCI6MjA4OTYyMTkxMH0.IF6Lu_CLTP9-eg8_1Ibk8eucty0JN1PZcQikTIetgEs';
+    const PIN = '12345';
+    const PIN_KEY = 'rally-pickle-champs-pin';
+    const REPORT_EMAILS = 'rjohanson@rallypickleball.com,barrett@rallypickleball.com,meg@rallypickleball.com';
+    const EMAILJS = { service: 'service_yuz9zab', template: 'template_mau6cu9', publicKey: 'Xv8PW_nj-tZKsC279' };
+    const HDRS = { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' };
+    const MAX_PROGRAMS = 6, MAX_INCIDENTS = 5;
+    // Used until a manager saves the Pickle Champs lists in the Checklist Editor
+    // (keep in sync with pickle_am / pickle_pm in index.html's ALL_CHECKLISTS).
+    const DEFAULT_RUNNING_CHECKLIST = [{"id": "pickle_menus", "text": "Before: Menus and QR codes are out"}, {"id": "pickle_cushions", "text": "Before: All cushions are out"}, {"id": "pickle_water", "text": "Before: Water is full and cups are available"}, {"id": "pickle_towels", "text": "Before: Towels are available when it’s hot"}, {"id": "pickle_lounges", "text": "Before: Court lounges are clean: no debris under the tables, no trash in the lounges, no rings on tables"}, {"id": "pickle_courts", "text": "Before: Courts are clear of debris, leaves and dirt"}, {"id": "pickle_gear_out", "text": "Before: Basket, balls and about 8 paddles brought out"}, {"id": "pickle_balls_in", "text": "After: All balls collected (no balls left on courts)"}, {"id": "pickle_paddles_in", "text": "After: All paddles brought in"}, {"id": "pickle_parking", "text": "After: Check the parking lot for balls"}, {"id": "pickle_trash", "text": "After: Let the manager know if any trash is overflowing"}];
+
+    const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    function todayInCharlotte() {
+      const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      const part = t => p.find(x => x.type === t)?.value || '';
+      return `${part('year')}-${part('month')}-${part('day')}`;
+    }
+    const prettyDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+    const state = {
+      date: todayInCharlotte(),
+      data: {},                 // the saved report (merged with this screen's unsaved edits)
+      lists: { am: [], pm: [] },// running checklists from the Checklist Editor
+      shift: 'am',
+      amEditing: false,
+      readOnly: false,          // viewing a past day
+    };
+    let pending = {};           // changes not yet saved — only these are sent
+    let saveTimer = null, saveQueue = Promise.resolve();
+
+    const val = k => state.data[k] ?? '';
+    const pfx = () => state.shift;
+    const finalSent = () => !!state.data.final_sent_at;
+    const amLocked = () => !!state.data.am_sent_at && !state.amEditing;
+    const locked = () => state.readOnly || finalSent() || (state.shift === 'am' && amLocked());
+
+    // ── data ────────────────────────────────────────────────────────────────
+    async function loadReport(date) {
+      const res = await fetch(`${SUPA}/rest/v1/rally_pickle_reports?report_date=eq.${date}&select=data`, { headers: HDRS });
+      if (!res.ok) throw new Error(`Could not load the report (${res.status})`);
+      const rows = await res.json();
+      return (rows[0] && rows[0].data) || {};
+    }
+    async function loadLists() {
+      try {
+        const res = await fetch(`${SUPA}/rest/v1/rally_checklists_config?id=eq.all_checklists&select=data`, { headers: HDRS });
+        const rows = await res.json();
+        const d = (rows[0] && rows[0].data) || {};
+        const clean = list => (Array.isArray(list) ? list : []).filter(i => i && i.id && i.text).map(i => ({ id: String(i.id), text: String(i.text) }));
+        state.lists = {
+          am: Array.isArray(d.pickle_am) ? clean(d.pickle_am) : DEFAULT_RUNNING_CHECKLIST,
+          pm: Array.isArray(d.pickle_pm) ? clean(d.pickle_pm) : DEFAULT_RUNNING_CHECKLIST,
+        };
+      } catch (e) {
+        console.warn('Could not load the running checklists', e);
+        state.lists = { am: DEFAULT_RUNNING_CHECKLIST, pm: DEFAULT_RUNNING_CHECKLIST };
+      }
+    }
+    // Merge a saved copy into this screen without touching unsaved edits or the box being typed in.
+    function mergeSaved(saved) {
+      let layoutChanged = false;
+      for (const [k, v] of Object.entries(saved || {})) {
+        if (k in pending || state.data[k] === v) continue;
+        state.data[k] = v;
+        if (/_count$|_sent_|^final_/.test(k)) layoutChanged = true;
+        const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`);
+        if (el && el !== document.activeElement) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
+      }
+      return layoutChanged;
+    }
+    async function savePending({ keepalive = false } = {}) {
+      clearTimeout(saveTimer);
+      if (state.readOnly || !Object.keys(pending).length) return true;
+      if (state.date !== todayInCharlotte()) { location.reload(); return false; }
+      const sent = pending; pending = {};
+      const job = saveQueue.then(() => fetch(`${SUPA}/rest/v1/rpc/rally_pickle_save`, {
+        method: 'POST', headers: HDRS, keepalive, body: JSON.stringify({ p_date: state.date, p_patch: sent }),
+      }).then(async r => { if (!r.ok) throw new Error(`${r.status} ${await r.text().catch(() => '')}`); return r.json(); }));
+      saveQueue = job.then(() => undefined, () => undefined);
+      setStatus('Saving…');
+      try {
+        const row = await job;
+        const saved = (Array.isArray(row) ? row[0] : row)?.data || {};
+        if (mergeSaved(saved) && !typing()) render();
+        setStatus(Object.keys(pending).length ? 'New changes still saving…' : 'Saved ✓');
+        return true;
+      } catch (e) {
+        pending = { ...sent, ...pending };
+        console.error('Pickle Champs save failed', e);
+        setStatus('Not saved yet — check your connection. Your entries are still here; we’ll keep trying.');
+        saveTimer = setTimeout(() => savePending(), 5000);
+        return false;
+      }
+    }
+    function setVal(k, v) {
+      if (locked()) return;
+      if (state.data[k] === v && !(k in pending)) return;
+      state.data[k] = v; pending[k] = v;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => savePending(), 700);
+    }
+    function setCount(k, v) { setVal(k, String(v)); render(); }
+    // Sent/final markers — saved even though the form is about to lock.
+    function setMarker(k, v) { state.data[k] = v; pending[k] = v; }
+    const typing = () => !!document.activeElement?.closest?.('#content') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+    function setStatus(t) { const s = document.getElementById('status'); if (s) s.textContent = t; }
+
+    // ── form pieces ─────────────────────────────────────────────────────────
+    function input(k, label, type = 'text', opts = {}) {
+      if (locked()) return `<div class="field${opts.wide ? ' wide' : ''}"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
+      const list = opts.list ? ` list="${opts.list}"` : '';
+      const extra = type === 'number' ? ' inputmode="numeric" min="0" step="1"' : '';
+      return `<div class="field${opts.wide ? ' wide' : ''}"><label for="${k}">${label}</label><input id="${k}" data-k="${k}" type="${type}"${list}${extra} value="${esc(val(k))}" placeholder="${esc(opts.ph || '')}" oninput="setVal('${k}',this.value)" onchange="setVal('${k}',this.value)"></div>`;
+    }
+    function area(k, label, opts = {}) {
+      if (locked()) return `<div class="field${opts.wide === false ? '' : ' wide'}"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
+      return `<div class="field${opts.wide === false ? '' : ' wide'}"><label for="${k}">${label}</label><textarea id="${k}" data-k="${k}" placeholder="${esc(opts.ph || '')}" oninput="setVal('${k}',this.value)" onchange="setVal('${k}',this.value)">${esc(val(k))}</textarea></div>`;
+    }
+    function choice(k, label, options) {
+      if (locked()) return `<div class="field"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
+      return `<div class="field"><label for="${k}">${label}</label><select id="${k}" data-k="${k}" onchange="setVal('${k}',this.value)"><option value="">Select…</option>${options.map(o => `<option${val(k) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    }
+    function counter(k, label, max, shortLabel) {
+      const n = Math.max(0, Math.min(max, parseInt(val(k), 10) || 0));
+      if (locked()) return { n, html: `<div class="hint" style="margin:6px 0;">${shortLabel}: <strong>${n}</strong></div>` };
+      return { n, html: `<div class="count-row"><strong>${label}</strong><select data-k="${k}" onchange="setCount('${k}',this.value)">${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}"${i === n ? ' selected' : ''}>${i}</option>`).join('')}</select></div>` };
+    }
+
+    function programsSection(p) {
+      const { n, html } = counter(`${p}_prog_count`, 'How many programs?', MAX_PROGRAMS, 'Programs');
+      let out = `<div class="section-title">🏓 Programs</div>${html}`;
+      for (let i = 1; i <= n; i++) {
+        out += `<div class="block"><h3>Program ${i}</h3><div class="grid">
+          ${input(`${p}_pk${i}_name`, 'Program', 'text', { list: 'pc-program-names', ph: 'Pick or type, e.g. Open Play' })}
+          ${input(`${p}_pk${i}_players`, 'Number of players', 'number')}
+          ${input(`${p}_pk${i}_first`, 'First-time guests', 'number')}
+          ${input(`${p}_pk${i}_signups`, 'Did first-timers sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none' })}
+          ${area(`${p}_pk${i}_notes`, 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
+        </div></div>`;
+      }
+      return out;
+    }
+    function incidentsSection(p) {
+      const { n, html } = counter(`${p}_inc_count`, 'How many incidents?', MAX_INCIDENTS, 'Incidents');
+      let out = `<div class="section-title">🚨 Incident Report</div>${html}`;
+      for (let i = 1; i <= n; i++) {
+        const b = `${p}_inc${i}`;
+        out += `<div class="block" style="border-color:rgba(192,64,32,.3);"><h3 style="color:var(--coral);">Incident ${i}</h3><div class="grid">
+          ${input(`${b}_name`, 'Person involved')}${input(`${b}_phone`, 'Phone', 'tel')}
+          ${input(`${b}_email`, 'Email', 'email')}${input(`${b}_time`, 'Time', 'time')}
+          ${input(`${b}_location`, 'Location (court / area)')}${input(`${b}_desc`, 'Brief description')}
+          ${choice(`${b}_injuries`, 'Was anyone injured?', ['Yes', 'No'])}${area(`${b}_injuries_desc`, 'Injury details', { wide: false })}
+          ${choice(`${b}_witnesses`, 'Were there witnesses?', ['Yes', 'No'])}${area(`${b}_witnesses_info`, 'Witness names and contact info', { wide: false })}
+          ${choice(`${b}_police`, 'Police notified?', ['Yes', 'No'])}${choice(`${b}_medical`, 'Medical treatment provided?', ['Yes', 'No', 'Refused'])}
+          ${area(`${b}_notes`, 'What happened / additional notes')}
+        </div></div>`;
+      }
+      return out;
+    }
+    function checklistSection(p) {
+      const items = state.lists[p];
+      if (!items.length) return '';
+      return `<div class="section-title">✅ ${p.toUpperCase()} Running Checklist</div><div class="checklist">${items.map(it => {
+        const k = `${p}_check_${it.id}`;
+        return `<label class="check-item"><input type="checkbox" data-k="${k}" ${val(k) === true ? 'checked' : ''} ${locked() ? 'disabled' : ''} onchange="setVal('${k}',this.checked)"><span>${esc(it.text)}</span></label>`;
+      }).join('')}</div>`;
+    }
+
+    function render() {
+      const c = document.getElementById('content');
+      document.getElementById('date-label').textContent = prettyDate(state.date) + (state.readOnly ? ' · past report (read only)' : '');
+      const p = pfx();
+      let notice = '';
+      if (finalSent()) notice = `<div class="notice success">✅ Final report emailed ${new Date(state.data.final_sent_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} by ${esc(state.data.final_sent_by || 'a Pickle Champ')}. This report is closed.</div>`;
+      else if (state.readOnly) notice = `<div class="notice">This report was never sent as a final report.</div>`;
+      else if (p === 'am' && amLocked()) notice = `<div class="notice success">AM sent to PM by ${esc(state.data.am_sent_by || '—')}. <a href="#" onclick="state.amEditing=true;render();return false;">Edit AM</a></div>`;
+
+      let form = `<div class="tabs"><button class="${p === 'am' ? 'on' : ''}" onclick="pcShift('am')">AM · Morning</button><button class="${p === 'pm' ? 'on' : ''}" onclick="pcShift('pm')">PM · Evening</button></div>${notice}`;
+      form += `<div class="section-title">${p === 'am' ? 'Morning' : 'Evening'} Shift</div><div class="grid">
+        ${input(`${p}_champ`, 'Pickle Champ name(s)', 'text', { wide: true, ph: 'Who ran this shift' })}
+        ${input(`${p}_start`, 'Shift start', 'time')}${input(`${p}_end`, 'Shift end', 'time')}
+      </div>`;
+      form += programsSection(p);
+      form += incidentsSection(p);
+      form += `<div class="section-title">🛠 Equipment Issues</div><div class="grid">${area(`${p}_equipment`, 'Nets, paddles, balls, court lights, anything broken or running low')}</div>`;
+      form += `<div class="section-title">💬 Guest Comments &amp; Concerns</div><div class="grid">${area(`${p}_guest_comments`, 'What guests said: compliments, complaints, requests')}</div>`;
+      form += `<div class="section-title">📝 Shift Notes</div><div class="grid">${area(`${p}_notes`, p === 'am' ? 'Notes for the PM team and managers' : 'Wins, follow-ups, and anything for tomorrow')}</div>`;
+      form += checklistSection(p);
+      if (!locked()) {
+        form += `<div class="actions">
+          ${p === 'am' ? `<button class="primary" onclick="pcSendToPM()">Send to PM →</button>` : ''}
+          <button class="final" onclick="pcSendFinal()">Send Final Report ✉</button>
+        </div><div class="hint" style="margin-top:8px;">${p === 'am' ? 'Evening programming today? <strong>Send to PM</strong>. Morning only? <strong>Send Final Report</strong>.' : '<strong>Send Final Report</strong> emails today’s report, morning and evening.'} Your entries save automatically.</div>`;
+      }
+      form += `<div id="status" class="status"></div>`;
+      c.innerHTML = form;
+    }
+
+    function pcShift(s) { savePending(); state.shift = s; render(); }
+
+    // ── checks before sending ───────────────────────────────────────────────
+    function problems(p) {
+      const out = [];
+      const label = p === 'am' ? 'AM' : 'PM';
+      if (!String(val(`${p}_champ`)).trim()) out.push(`Add the Pickle Champ name for ${label}.`);
+      const n = parseInt(val(`${p}_prog_count`), 10) || 0;
+      for (let i = 1; i <= n; i++) if (!String(val(`${p}_pk${i}_name`)).trim()) out.push(`${label} program ${i} needs a name.`);
+      const missing = state.lists[p].filter(it => val(`${p}_check_${it.id}`) !== true).length;
+      if (missing) out.push(`Finish the ${label} running checklist (${missing} item${missing === 1 ? '' : 's'} left).`);
+      return out;
+    }
+    const hasContent = p => Object.keys(state.data).some(k => k.startsWith(p + '_') && !k.startsWith(p + '_sent') && state.data[k] !== '' && state.data[k] !== '0' && state.data[k] !== false);
+
+    async function pcSendToPM() {
+      const issues = problems('am');
+      if (issues.length) { alert(issues.join('\n')); return; }
+      if (!confirm('Send the AM report to the PM team?')) return;
+      setMarker('am_sent_at', new Date().toISOString());
+      setMarker('am_sent_by', String(val('am_champ')).trim());
+      if (!(await savePending())) return;
+      state.amEditing = false; state.shift = 'pm'; render();
+      setStatus('AM sent to PM ✓');
+    }
+
+    async function pcSendFinal() {
+      const shifts = ['am', 'pm'].filter(p => p === state.shift || hasContent(p));
+      const issues = shifts.flatMap(problems);
+      if (issues.length) { alert(issues.join('\n')); return; }
+      if (!confirm(`Email the final Pickle Champs report (${shifts.map(s => s.toUpperCase()).join(' + ')}) to Barrett, R Johanson and Meg?`)) return;
+      if (!(await savePending())) return;
+      // Re-read the latest copy so nothing a teammate just added is left out, and so it can't be sent twice.
+      const latest = await loadReport(state.date);
+      mergeSaved(latest);
+      if (latest.final_sent_at) { render(); alert('This report was already sent as the final report.'); return; }
+      setStatus('Sending the report…');
+      const sentBy = String(val(`${state.shift}_champ`)).trim() || 'Pickle Champ';
+      try {
+        const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: EMAILJS.service, template_id: EMAILJS.template, user_id: EMAILJS.publicKey,
+            template_params: { subject: `Rally Pickle Champs Report - ${prettyDate(state.date)}`, message: reportHtml(state.data, state.date, sentBy), to_email: REPORT_EMAILS } }),
+        });
+        if (!res.ok) throw new Error(`${res.status} ${await res.text().catch(() => '')}`);
+      } catch (e) {
+        console.error('Pickle Champs email failed', e);
+        setStatus('The email didn’t send — your report is saved. Check your connection and tap Send Final Report again.');
+        return;
+      }
+      setMarker('final_sent_at', new Date().toISOString());
+      setMarker('final_sent_by', sentBy);
+      await savePending();
+      render();
+      setStatus('Final report emailed ✓');
+    }
+
+    // ── email ───────────────────────────────────────────────────────────────
+    function reportHtml(d, date, sentBy) {
+      const h = v => esc(v).replaceAll('\n', '<br>');
+      const has = v => v !== undefined && v !== null && String(v).trim() !== '';
+      const row = (l, v) => has(v) ? `<tr><td style="padding:5px 12px 5px 0;color:#777;vertical-align:top;white-space:nowrap;">${l}</td><td style="padding:5px 0;color:#174854;">${h(v)}</td></tr>` : '';
+      const time = t => { if (!has(t)) return ''; const [hh, mm] = String(t).split(':'); const H = +hh; return `${((H + 11) % 12) + 1}:${mm} ${H < 12 ? 'AM' : 'PM'}`; };
+      let totalPrograms = 0, totalPlayers = 0, totalFirst = 0;
+      const shiftHtml = (p, title) => {
+        if (!hasContent(p)) return '';
+        const n = parseInt(d[`${p}_prog_count`], 10) || 0;
+        let progs = '';
+        for (let i = 1; i <= n; i++) {
+          const players = parseInt(d[`${p}_pk${i}_players`], 10) || 0;
+          const first = parseInt(d[`${p}_pk${i}_first`], 10) || 0;
+          totalPrograms++; totalPlayers += players; totalFirst += first;
+          progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;"><strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} player${players === 1 ? '' : 's'} · ${first} first-time
+            ${has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>First-timer sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
+            ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}</div>`;
+        }
+        const ni = parseInt(d[`${p}_inc_count`], 10) || 0;
+        let incs = '';
+        for (let i = 1; i <= ni; i++) {
+          const b = `${p}_inc${i}`;
+          incs += `<div style="padding:10px 12px;margin:6px 0;background:#fff3f0;border-left:3px solid #c04020;"><strong style="color:#c04020;">Incident ${i}</strong><table cellpadding="0" cellspacing="0" style="font-size:12px;margin-top:4px;">
+            ${row('Person', d[`${b}_name`])}${row('Phone', d[`${b}_phone`])}${row('Email', d[`${b}_email`])}${row('Time', time(d[`${b}_time`]))}${row('Location', d[`${b}_location`])}
+            ${row('Description', d[`${b}_desc`])}${row('Injured?', d[`${b}_injuries`])}${row('Injury details', d[`${b}_injuries_desc`])}${row('Witnesses?', d[`${b}_witnesses`])}
+            ${row('Witness info', d[`${b}_witnesses_info`])}${row('Police notified?', d[`${b}_police`])}${row('Medical treatment?', d[`${b}_medical`])}${row('Notes', d[`${b}_notes`])}
+          </table></div>`;
+        }
+        const items = state.lists[p];
+        const checks = items.length ? `<div style="margin-top:10px;font-size:12px;"><strong>Running checklist:</strong> ${items.filter(it => d[`${p}_check_${it.id}`] === true).length}/${items.length} done</div>` : '';
+        return `<section style="padding:18px 24px;border-top:1px solid #e9e3d8;">
+          <h2 style="margin:0 0 10px;font-size:17px;color:#174854;">${title}</h2>
+          <table cellpadding="0" cellspacing="0" style="font-size:13px;">${row('Pickle Champ', d[`${p}_champ`])}${row('Shift', [time(d[`${p}_start`]), time(d[`${p}_end`])].filter(Boolean).join(' – '))}</table>
+          <h3 style="margin:14px 0 4px;font-size:13px;">Programs (${n})</h3>${progs || '<div style="font-size:12px;color:#999;">No programs</div>'}
+          ${ni ? `<h3 style="margin:14px 0 4px;font-size:13px;color:#c04020;">Incidents (${ni})</h3>${incs}` : ''}
+          ${has(d[`${p}_equipment`]) ? `<h3 style="margin:14px 0 4px;font-size:13px;">Equipment issues</h3><div style="font-size:13px;">${h(d[`${p}_equipment`])}</div>` : ''}
+          ${has(d[`${p}_guest_comments`]) ? `<h3 style="margin:14px 0 4px;font-size:13px;">Guest comments &amp; concerns</h3><div style="font-size:13px;">${h(d[`${p}_guest_comments`])}</div>` : ''}
+          ${has(d[`${p}_notes`]) ? `<h3 style="margin:14px 0 4px;font-size:13px;">Shift notes</h3><div style="font-size:13px;">${h(d[`${p}_notes`])}</div>` : ''}
+          ${checks}
+        </section>`;
+      };
+      const am = shiftHtml('am', 'Morning (AM)'), pm = shiftHtml('pm', 'Evening (PM)');
+      return `<!doctype html><html><body style="margin:0;background:#f5f0e8;font-family:Arial,sans-serif;color:#174854;">
+        <main style="max-width:640px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;">
+          <header style="padding:22px;background:#174854;color:#fbf6ed;text-align:center;">
+            <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.7;">Rally Social Club</div>
+            <h1 style="margin:8px 0;font-size:24px;font-weight:500;">🏓 Pickle Champs Report</h1>
+            <div>${h(prettyDate(date))} · sent by ${h(sentBy)}</div>
+          </header>
+          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> first-time</section>
+          ${am}${pm}
+        </main></body></html>`;
+    }
+
+    // ── sign-in, past reports, sync ─────────────────────────────────────────
+    function renderLogin(err = '') {
+      document.getElementById('past-picker').hidden = true;
+      document.getElementById('content').innerHTML = `<form onsubmit="pcSignIn(event)" style="max-width:360px;margin:12px auto;text-align:center;">
+        <div class="section-title" style="margin-top:4px;">Pickle Champs</div>
+        <p class="hint" style="margin:10px 0 16px;">Enter the Pickle Champs PIN to open today’s report.</p>
+        <div class="field"><input id="pc-pin" type="password" inputmode="numeric" autocomplete="off" required autofocus placeholder="PIN" style="text-align:center;letter-spacing:.3em;"></div>
+        ${err ? `<div class="notice error">${esc(err)}</div>` : ''}
+        <div class="actions" style="justify-content:center;"><button class="primary" type="submit">Continue</button></div>
+      </form>`;
+    }
+    async function pcSignIn(e) {
+      e.preventDefault();
+      if (document.getElementById('pc-pin').value.trim() !== PIN) { renderLogin('Incorrect PIN. Try again.'); return; }
+      try { sessionStorage.setItem(PIN_KEY, '1'); } catch (_) {}
+      await openToday();
+    }
+    async function openToday() {
+      document.getElementById('content').innerHTML = '<div class="hint">Loading today’s report…</div>';
+      try {
+        await loadLists();
+        state.date = todayInCharlotte(); state.readOnly = false; state.amEditing = false;
+        state.data = await loadReport(state.date);
+        state.shift = state.data.am_sent_at ? 'pm' : 'am';
+        const picker = document.getElementById('past-picker');
+        picker.hidden = false;
+        document.getElementById('past-date').value = state.date;
+        document.getElementById('past-date').max = state.date;
+        render();
+      } catch (e) {
+        document.getElementById('content').innerHTML = `<div class="notice error">${esc(e.message)}. Check your connection and refresh.</div>`;
+      }
+    }
+    async function pcViewDate(date) {
+      if (!date) return;
+      await savePending();
+      if (date === todayInCharlotte()) { await openToday(); return; }
+      state.date = date; state.readOnly = true; state.amEditing = false;
+      document.getElementById('content').innerHTML = '<div class="hint">Loading…</div>';
+      try { state.data = await loadReport(date); } catch (e) { state.data = {}; }
+      state.shift = 'am';
+      if (!Object.keys(state.data).length) {
+        document.getElementById('date-label').textContent = prettyDate(date);
+        document.getElementById('content').innerHTML = `<div class="notice">No Pickle Champs report for ${esc(prettyDate(date))}.</div><div class="actions"><button onclick="openToday()">Back to today</button></div>`;
+        return;
+      }
+      render();
+    }
+    async function syncFromServer() {
+      if (state.readOnly || document.visibilityState !== 'visible' || Object.keys(pending).length || typing() || !document.getElementById('status')) return;
+      if (state.date !== todayInCharlotte()) { location.reload(); return; }
+      try { if (mergeSaved(await loadReport(state.date))) render(); } catch (e) { /* try again next time */ }
+    }
+    setInterval(syncFromServer, 30000);
+    const flushNow = () => { if (Object.keys(pending).length) savePending({ keepalive: true }); };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); else syncFromServer(); });
+
+    let signedIn = false;
+    try { signedIn = sessionStorage.getItem(PIN_KEY) === '1'; } catch (_) {}
+    if (signedIn) openToday(); else renderLogin();
+  </script>
+</body>
+</html>
