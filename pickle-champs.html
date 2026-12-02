@@ -66,11 +66,6 @@
     </header>
     <div id="content" class="card"></div>
   </main>
-  <datalist id="pc-program-names">
-    <option value="Open Play"></option><option value="Clinic"></option><option value="League"></option>
-    <option value="Drop-In"></option><option value="Ladder"></option><option value="Private Lesson"></option>
-    <option value="Round Robin"></option>
-  </datalist>
   <script>
     const SUPA = 'https://dndnkvxefjgcufllkkpj.supabase.co';
     const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRuZG5rdnhlZmpnY3VmbGxra3BqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDU5MTAsImV4cCI6MjA4OTYyMTkxMH0.IF6Lu_CLTP9-eg8_1Ibk8eucty0JN1PZcQikTIetgEs';
@@ -195,6 +190,12 @@
       if (locked()) return `<div class="field"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
       return `<div class="field"><label for="${k}">${label}</label><select id="${k}" data-k="${k}" onchange="setVal('${k}',this.value)"><option value="">Select…</option>${options.map(o => `<option${val(k) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
+    function choiceRedraw(k, label, options) {
+      if (locked()) return `<div class="field"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
+      return `<div class="field"><label for="${k}">${label}</label><select id="${k}" data-k="${k}" onchange="setVal('${k}',this.value);render()"><option value="">Select…</option>${options.map(o => `<option${val(k) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    }
+    const PROGRAM_TYPES = ['Drop-In', 'League'];
+    const isDropIn = (p, i, d = state.data) => d[`${p}_pk${i}_type`] === 'Drop-In';
     function counter(k, label, max, shortLabel) {
       const n = Math.max(0, Math.min(max, parseInt(val(k), 10) || 0));
       if (locked()) return { n, html: `<div class="hint" style="margin:6px 0;">${shortLabel}: <strong>${n}</strong></div>` };
@@ -206,10 +207,11 @@
       let out = `<div class="section-title">🏓 Programs</div>${html}`;
       for (let i = 1; i <= n; i++) {
         out += `<div class="block"><h3>Program ${i}</h3><div class="grid">
-          ${input(`${p}_pk${i}_name`, 'Program', 'text', { list: 'pc-program-names', ph: 'Pick or type, e.g. Open Play' })}
+          ${choiceRedraw(`${p}_pk${i}_type`, 'League or Drop-In?', PROGRAM_TYPES)}
+          ${input(`${p}_pk${i}_name`, 'Program name', 'text', { ph: 'Type the program name' })}
           ${input(`${p}_pk${i}_players`, 'Number of players', 'number')}
-          ${input(`${p}_pk${i}_first`, 'First-time guests', 'number')}
-          ${input(`${p}_pk${i}_signups`, 'Did first-timers sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none' })}
+          ${isDropIn(p, i) ? `${input(`${p}_pk${i}_first`, 'New players (first time)', 'number')}
+          ${input(`${p}_pk${i}_signups`, 'Did new players sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none' })}` : ''}
           ${area(`${p}_pk${i}_notes`, 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
         </div></div>`;
       }
@@ -279,7 +281,10 @@
       const label = p === 'am' ? 'AM' : 'PM';
       if (!String(val(`${p}_champ`)).trim()) out.push(`Add the Pickle Champ name for ${label}.`);
       const n = parseInt(val(`${p}_prog_count`), 10) || 0;
-      for (let i = 1; i <= n; i++) if (!String(val(`${p}_pk${i}_name`)).trim()) out.push(`${label} program ${i} needs a name.`);
+      for (let i = 1; i <= n; i++) {
+        if (!PROGRAM_TYPES.includes(val(`${p}_pk${i}_type`))) out.push(`${label} program ${i}: choose League or Drop-In.`);
+        if (!String(val(`${p}_pk${i}_name`)).trim()) out.push(`${label} program ${i} needs a name.`);
+      }
       const missing = state.lists[p].filter(it => val(`${p}_check_${it.id}`) !== true).length;
       if (missing) out.push(`Finish the ${label} running checklist (${missing} item${missing === 1 ? '' : 's'} left).`);
       return out;
@@ -341,10 +346,12 @@
         let progs = '';
         for (let i = 1; i <= n; i++) {
           const players = parseInt(d[`${p}_pk${i}_players`], 10) || 0;
-          const first = parseInt(d[`${p}_pk${i}_first`], 10) || 0;
+          const dropIn = isDropIn(p, i, d);
+          const first = dropIn ? (parseInt(d[`${p}_pk${i}_first`], 10) || 0) : 0;
           totalPrograms++; totalPlayers += players; totalFirst += first;
-          progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;"><strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} player${players === 1 ? '' : 's'} · ${first} first-time
-            ${has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>First-timer sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
+          const type = has(d[`${p}_pk${i}_type`]) ? `<span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a6a2c;">${h(d[`${p}_pk${i}_type`])}</span> ` : '';
+          progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;">${type}<strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} player${players === 1 ? '' : 's'}${dropIn ? ` · ${first} new` : ''}
+            ${dropIn && has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>New-player sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
             ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}</div>`;
         }
         const ni = parseInt(d[`${p}_inc_count`], 10) || 0;
@@ -358,7 +365,12 @@
           </table></div>`;
         }
         const items = state.lists[p];
-        const checks = items.length ? `<div style="margin-top:10px;font-size:12px;"><strong>Running checklist:</strong> ${items.filter(it => d[`${p}_check_${it.id}`] === true).length}/${items.length} done</div>` : '';
+        const doneCount = items.filter(it => d[`${p}_check_${it.id}`] === true).length;
+        const checks = items.length ? `<h3 style="margin:14px 0 4px;font-size:13px;">Running checklist (${doneCount}/${items.length} done)</h3>
+          <ul style="list-style:none;padding:0;margin:0;font-size:12px;">${items.map(it => {
+            const ok = d[`${p}_check_${it.id}`] === true;
+            return `<li style="margin:4px 0;color:${ok ? '#4e622c' : '#c04020'};">${ok ? '✓' : '○'} ${h(it.text)}</li>`;
+          }).join('')}</ul>` : '';
         return `<section style="padding:18px 24px;border-top:1px solid #e9e3d8;">
           <h2 style="margin:0 0 10px;font-size:17px;color:#174854;">${title}</h2>
           <table cellpadding="0" cellspacing="0" style="font-size:13px;">${row('Pickle Champ', d[`${p}_champ`])}${row('Shift', [time(d[`${p}_start`]), time(d[`${p}_end`])].filter(Boolean).join(' – '))}</table>
@@ -378,7 +390,7 @@
             <h1 style="margin:8px 0;font-size:24px;font-weight:500;">🏓 Pickle Champs Report</h1>
             <div>${h(prettyDate(date))} · sent by ${h(sentBy)}</div>
           </header>
-          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> first-time</section>
+          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> new at drop-ins</section>
           ${am}${pm}
         </main></body></html>`;
     }
