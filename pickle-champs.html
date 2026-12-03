@@ -194,8 +194,9 @@
       if (locked()) return `<div class="field"><label>${label}</label><div class="ro">${esc(val(k)) || '—'}</div></div>`;
       return `<div class="field"><label for="${k}">${label}</label><select id="${k}" data-k="${k}" onchange="setVal('${k}',this.value);render()"><option value="">Select…</option>${options.map(o => `<option${val(k) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
-    const PROGRAM_TYPES = ['Drop-In', 'League'];
+    const PROGRAM_TYPES = ['Drop-In', 'League', 'Event Pickleball Mixer', 'Event Pickleball Scramble', 'Event Pickleball Tutorial'];
     const isDropIn = (p, i, d = state.data) => d[`${p}_pk${i}_type`] === 'Drop-In';
+    const isEvent = (p, i, d = state.data) => String(d[`${p}_pk${i}_type`] || '').startsWith('Event');
     // Indoor programs get their own Before/After checklist; outdoor programs use the running checklist.
     const PROGRAM_PLACES = ['Indoor', 'Outdoor'];
     const INDOOR_CHECKLIST = [
@@ -234,13 +235,17 @@
       let out = `<div class="section-title">🏓 Programs</div>${html}`;
       for (let i = 1; i <= n; i++) {
         out += `<div class="block"><h3>Program ${i}</h3><div class="grid">
-          ${choiceRedraw(`${p}_pk${i}_type`, 'League or Drop-In?', PROGRAM_TYPES)}
+          ${choiceRedraw(`${p}_pk${i}_type`, 'Type of program', PROGRAM_TYPES)}
           ${choiceRedraw(`${p}_pk${i}_place`, 'Indoor or Outdoor?', PROGRAM_PLACES)}
-          ${input(`${p}_pk${i}_name`, 'Program name', 'text', { ph: 'Type the program name', wide: true })}
-          ${input(`${p}_pk${i}_players`, 'Number of players', 'number')}
+          ${input(`${p}_pk${i}_name`, isEvent(p, i) ? 'Name of event' : 'Program name', 'text', { ph: isEvent(p, i) ? 'Type the event name' : 'Type the program name' })}
+          ${input(`${p}_pk${i}_ranby`, 'Who ran it?', 'text', { ph: 'Name of the person who ran it' })}
+          ${input(`${p}_pk${i}_players`, isEvent(p, i) ? 'How many guests' : 'Number of players', 'number')}
           ${isDropIn(p, i) ? `${input(`${p}_pk${i}_first`, 'New players (first time)', 'number')}
-          ${input(`${p}_pk${i}_signups`, 'Did new players sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none' })}` : ''}
-          ${area(`${p}_pk${i}_notes`, 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
+          ${input(`${p}_pk${i}_signups`, 'Did new players sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none', wide: true })}` : ''}
+          ${isEvent(p, i) ? `${input(`${p}_pk${i}_ev_signups`, 'How many guests signed up for another program', 'number')}
+          ${area(`${p}_pk${i}_wins`, 'Wins (what went well)')}
+          ${area(`${p}_pk${i}_improve`, 'Improvements')}` : ''}
+          ${area(`${p}_pk${i}_notes`, isEvent(p, i) ? 'Other notes' : 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
           ${isIndoor(p, i) ? indoorChecklist(p, i) : ''}
         </div></div>`;
       }
@@ -311,7 +316,8 @@
       if (!String(val(`${p}_champ`)).trim()) out.push(`Add the Pickle Champ name for ${label}.`);
       const n = parseInt(val(`${p}_prog_count`), 10) || 0;
       for (let i = 1; i <= n; i++) {
-        if (!PROGRAM_TYPES.includes(val(`${p}_pk${i}_type`))) out.push(`${label} program ${i}: choose League or Drop-In.`);
+        if (!PROGRAM_TYPES.includes(val(`${p}_pk${i}_type`))) out.push(`${label} program ${i}: choose the type of program.`);
+        if (!String(val(`${p}_pk${i}_ranby`)).trim()) out.push(`${label} program ${i}: add who ran it.`);
         if (!PROGRAM_PLACES.includes(val(`${p}_pk${i}_place`))) out.push(`${label} program ${i}: choose Indoor or Outdoor.`);
         else if (isIndoor(p, i)) {
           const left = INDOOR_CHECKLIST.filter(it => val(`${p}_pk${i}_in_${it.id}`) !== true).length;
@@ -373,7 +379,7 @@
       const has = v => v !== undefined && v !== null && String(v).trim() !== '';
       const row = (l, v) => has(v) ? `<tr><td style="padding:5px 12px 5px 0;color:#777;vertical-align:top;white-space:nowrap;">${l}</td><td style="padding:5px 0;color:#174854;">${h(v)}</td></tr>` : '';
       const time = t => { if (!has(t)) return ''; const [hh, mm] = String(t).split(':'); const H = +hh; return `${((H + 11) % 12) + 1}:${mm} ${H < 12 ? 'AM' : 'PM'}`; };
-      let totalPrograms = 0, totalPlayers = 0, totalFirst = 0;
+      let totalPrograms = 0, totalPlayers = 0, totalFirst = 0, totalEventSignups = 0;
       const shiftHtml = (p, title) => {
         if (!hasContent(p)) return '';
         const n = parseInt(d[`${p}_prog_count`], 10) || 0;
@@ -383,6 +389,9 @@
           const dropIn = isDropIn(p, i, d);
           const first = dropIn ? (parseInt(d[`${p}_pk${i}_first`], 10) || 0) : 0;
           totalPrograms++; totalPlayers += players; totalFirst += first;
+          const event = isEvent(p, i, d);
+          const evSign = event ? (parseInt(d[`${p}_pk${i}_ev_signups`], 10) || 0) : 0;
+          totalEventSignups += evSign;
           const tags = [d[`${p}_pk${i}_type`], d[`${p}_pk${i}_place`]].filter(has).map(h).join(' · ');
           const type = tags ? `<span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a6a2c;">${tags}</span> ` : '';
           const indoor = isIndoor(p, i, d);
@@ -391,7 +400,11 @@
             const ok = d[`${p}_pk${i}_in_${it.id}`] === true;
             return `<li style="margin:3px 0;color:${ok ? '#4e622c' : '#c04020'};">${ok ? '✓' : '○'} ${h(it.text)}</li>`;
           }).join('')}</ul></div>` : '';
-          progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;">${type}<strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} player${players === 1 ? '' : 's'}${dropIn ? ` · ${first} new` : ''}
+          progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;">${type}<strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} ${event ? 'guest' : 'player'}${players === 1 ? '' : 's'}${dropIn ? ` · ${first} new` : ''}
+            ${has(d[`${p}_pk${i}_ranby`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Ran by:</em> ${h(d[`${p}_pk${i}_ranby`])}</div>` : ''}
+            ${event ? `<div style="margin-top:4px;font-size:12px;"><em>Signed up for another program:</em> ${evSign}</div>` : ''}
+            ${event && has(d[`${p}_pk${i}_wins`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Wins:</em> ${h(d[`${p}_pk${i}_wins`])}</div>` : ''}
+            ${event && has(d[`${p}_pk${i}_improve`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Improvements:</em> ${h(d[`${p}_pk${i}_improve`])}</div>` : ''}
             ${dropIn && has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>New-player sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
             ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}${inList}</div>`;
         }
@@ -431,7 +444,7 @@
             <h1 style="margin:8px 0;font-size:24px;font-weight:500;">🏓 Pickle Champs Report</h1>
             <div>${h(prettyDate(date))} · sent by ${h(sentBy)}</div>
           </header>
-          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> new at drop-ins</section>
+          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> new at drop-ins${totalEventSignups ? ` · <strong>${totalEventSignups}</strong> signed up from events` : ''}</section>
           ${am}${pm}
         </main></body></html>`;
     }
