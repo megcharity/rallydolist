@@ -132,7 +132,7 @@
       for (const [k, v] of Object.entries(saved || {})) {
         if (k in pending || state.data[k] === v) continue;
         state.data[k] = v;
-        if (/_count$|_sent_|^final_/.test(k)) layoutChanged = true;
+        if (/_count$|_type$|_place$|_sent_|^final_/.test(k)) layoutChanged = true;
         const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`);
         if (el && el !== document.activeElement) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
       }
@@ -196,6 +196,33 @@
     }
     const PROGRAM_TYPES = ['Drop-In', 'League'];
     const isDropIn = (p, i, d = state.data) => d[`${p}_pk${i}_type`] === 'Drop-In';
+    // Indoor programs get their own Before/After checklist; outdoor programs use the running checklist.
+    const PROGRAM_PLACES = ['Indoor', 'Outdoor'];
+    const INDOOR_CHECKLIST = [
+      { id: 'water', text: 'Before: Ensure water and cups are at each court' },
+      { id: 'menus', text: 'Before: Menus and QR codes out' },
+      { id: 'courts', text: 'Before: No balls on court' },
+      { id: 'cushions', text: 'Before: Lounge cushions in place' },
+      { id: 'gear', text: 'Before: Bring basket and 8 paddles' },
+      { id: 'paddles', text: 'After: Put paddles back' },
+      { id: 'balls', text: 'After: Collect all balls' },
+      { id: 'issues', text: 'After: Let the manager know of any maintenance or cleanliness issues' },
+    ];
+    const isIndoor = (p, i, d = state.data) => d[`${p}_pk${i}_place`] === 'Indoor';
+    const progCount = (p, d = state.data) => Math.max(0, Math.min(MAX_PROGRAMS, parseInt(d[`${p}_prog_count`], 10) || 0));
+    // The running (outdoor) checklist applies unless every program this shift is indoor.
+    function needsRunningChecklist(p, d = state.data) {
+      const n = progCount(p, d);
+      if (!n) return true;
+      for (let i = 1; i <= n; i++) if (!isIndoor(p, i, d)) return true;
+      return false;
+    }
+    function indoorChecklist(p, i) {
+      return `<div class="field wide"><label>Indoor checklist</label><div class="checklist">${INDOOR_CHECKLIST.map(it => {
+        const k = `${p}_pk${i}_in_${it.id}`;
+        return `<label class="check-item"><input type="checkbox" data-k="${k}" ${val(k) === true ? 'checked' : ''} ${locked() ? 'disabled' : ''} onchange="setVal('${k}',this.checked)"><span>${esc(it.text)}</span></label>`;
+      }).join('')}</div></div>`;
+    }
     function counter(k, label, max, shortLabel) {
       const n = Math.max(0, Math.min(max, parseInt(val(k), 10) || 0));
       if (locked()) return { n, html: `<div class="hint" style="margin:6px 0;">${shortLabel}: <strong>${n}</strong></div>` };
@@ -208,11 +235,13 @@
       for (let i = 1; i <= n; i++) {
         out += `<div class="block"><h3>Program ${i}</h3><div class="grid">
           ${choiceRedraw(`${p}_pk${i}_type`, 'League or Drop-In?', PROGRAM_TYPES)}
-          ${input(`${p}_pk${i}_name`, 'Program name', 'text', { ph: 'Type the program name' })}
+          ${choiceRedraw(`${p}_pk${i}_place`, 'Indoor or Outdoor?', PROGRAM_PLACES)}
+          ${input(`${p}_pk${i}_name`, 'Program name', 'text', { ph: 'Type the program name', wide: true })}
           ${input(`${p}_pk${i}_players`, 'Number of players', 'number')}
           ${isDropIn(p, i) ? `${input(`${p}_pk${i}_first`, 'New players (first time)', 'number')}
           ${input(`${p}_pk${i}_signups`, 'Did new players sign up for anything else?', 'text', { ph: 'e.g. 2 signed up for League, or none' })}` : ''}
           ${area(`${p}_pk${i}_notes`, 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
+          ${isIndoor(p, i) ? indoorChecklist(p, i) : ''}
         </div></div>`;
       }
       return out;
@@ -236,8 +265,8 @@
     }
     function checklistSection(p) {
       const items = state.lists[p];
-      if (!items.length) return '';
-      return `<div class="section-title">✅ ${p.toUpperCase()} Running Checklist</div><div class="checklist">${items.map(it => {
+      if (!items.length || !needsRunningChecklist(p)) return '';
+      return `<div class="section-title">✅ ${p.toUpperCase()} Running Checklist${progCount(p) ? ' (outdoor)' : ''}</div><div class="checklist">${items.map(it => {
         const k = `${p}_check_${it.id}`;
         return `<label class="check-item"><input type="checkbox" data-k="${k}" ${val(k) === true ? 'checked' : ''} ${locked() ? 'disabled' : ''} onchange="setVal('${k}',this.checked)"><span>${esc(it.text)}</span></label>`;
       }).join('')}</div>`;
@@ -283,9 +312,14 @@
       const n = parseInt(val(`${p}_prog_count`), 10) || 0;
       for (let i = 1; i <= n; i++) {
         if (!PROGRAM_TYPES.includes(val(`${p}_pk${i}_type`))) out.push(`${label} program ${i}: choose League or Drop-In.`);
+        if (!PROGRAM_PLACES.includes(val(`${p}_pk${i}_place`))) out.push(`${label} program ${i}: choose Indoor or Outdoor.`);
+        else if (isIndoor(p, i)) {
+          const left = INDOOR_CHECKLIST.filter(it => val(`${p}_pk${i}_in_${it.id}`) !== true).length;
+          if (left) out.push(`${label} program ${i}: finish the indoor checklist (${left} item${left === 1 ? '' : 's'} left).`);
+        }
         if (!String(val(`${p}_pk${i}_name`)).trim()) out.push(`${label} program ${i} needs a name.`);
       }
-      const missing = state.lists[p].filter(it => val(`${p}_check_${it.id}`) !== true).length;
+      const missing = needsRunningChecklist(p) ? state.lists[p].filter(it => val(`${p}_check_${it.id}`) !== true).length : 0;
       if (missing) out.push(`Finish the ${label} running checklist (${missing} item${missing === 1 ? '' : 's'} left).`);
       return out;
     }
@@ -349,10 +383,17 @@
           const dropIn = isDropIn(p, i, d);
           const first = dropIn ? (parseInt(d[`${p}_pk${i}_first`], 10) || 0) : 0;
           totalPrograms++; totalPlayers += players; totalFirst += first;
-          const type = has(d[`${p}_pk${i}_type`]) ? `<span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a6a2c;">${h(d[`${p}_pk${i}_type`])}</span> ` : '';
+          const tags = [d[`${p}_pk${i}_type`], d[`${p}_pk${i}_place`]].filter(has).map(h).join(' · ');
+          const type = tags ? `<span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a6a2c;">${tags}</span> ` : '';
+          const indoor = isIndoor(p, i, d);
+          const inDone = INDOOR_CHECKLIST.filter(it => d[`${p}_pk${i}_in_${it.id}`] === true).length;
+          const inList = indoor ? `<div style="margin-top:6px;font-size:12px;"><em>Indoor checklist (${inDone}/${INDOOR_CHECKLIST.length} done)</em><ul style="list-style:none;padding:0;margin:2px 0 0;">${INDOOR_CHECKLIST.map(it => {
+            const ok = d[`${p}_pk${i}_in_${it.id}`] === true;
+            return `<li style="margin:3px 0;color:${ok ? '#4e622c' : '#c04020'};">${ok ? '✓' : '○'} ${h(it.text)}</li>`;
+          }).join('')}</ul></div>` : '';
           progs += `<div style="padding:9px 12px;margin:6px 0;background:#f6f5ee;border-left:3px solid #82a6b0;">${type}<strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong> · ${players} player${players === 1 ? '' : 's'}${dropIn ? ` · ${first} new` : ''}
             ${dropIn && has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>New-player sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
-            ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}</div>`;
+            ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}${inList}</div>`;
         }
         const ni = parseInt(d[`${p}_inc_count`], 10) || 0;
         let incs = '';
@@ -364,9 +405,9 @@
             ${row('Witness info', d[`${b}_witnesses_info`])}${row('Police notified?', d[`${b}_police`])}${row('Medical treatment?', d[`${b}_medical`])}${row('Notes', d[`${b}_notes`])}
           </table></div>`;
         }
-        const items = state.lists[p];
+        const items = needsRunningChecklist(p, d) ? state.lists[p] : [];
         const doneCount = items.filter(it => d[`${p}_check_${it.id}`] === true).length;
-        const checks = items.length ? `<h3 style="margin:14px 0 4px;font-size:13px;">Running checklist (${doneCount}/${items.length} done)</h3>
+        const checks = items.length ? `<h3 style="margin:14px 0 4px;font-size:13px;">${n ? 'Outdoor running checklist' : 'Running checklist'} (${doneCount}/${items.length} done)</h3>
           <ul style="list-style:none;padding:0;margin:0;font-size:12px;">${items.map(it => {
             const ok = d[`${p}_check_${it.id}`] === true;
             return `<li style="margin:4px 0;color:${ok ? '#4e622c' : '#c04020'};">${ok ? '✓' : '○'} ${h(it.text)}</li>`;
