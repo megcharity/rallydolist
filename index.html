@@ -735,6 +735,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .inv-paused-badge{display:block;font-size:10.5px;color:#b87000;font-weight:600;margin-top:1px;}
 .inv-paused-note{font-size:11.5px;color:rgba(23,72,84,.4);font-style:italic;}
 .inv-par-val{cursor:pointer;border-bottom:1px dashed rgba(23,72,84,.3);}
+.inv-reorder-note{font-size:10.5px;color:rgba(23,72,84,.5);margin-top:3px;white-space:nowrap;}
 .inv-par-val:hover{color:var(--teal);border-bottom-color:var(--teal);}
 .inv-vendor-val{cursor:pointer;font-size:12.5px;color:rgba(23,72,84,.55);border-bottom:1px dashed rgba(23,72,84,.3);white-space:nowrap;}
 .inv-vendor-val:hover{color:var(--teal);border-bottom-color:var(--teal);}
@@ -954,6 +955,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
       <select id="if-unit" onchange="invCaseSizeChanged()"></select>
     </div>
     <div class="fg full" id="if-unit-case-row" style="display:none;"><label>How many in a case? <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 6 for a case of 6 cartons; lets you count full cases plus loose)</span></label><input id="if-unit-case-size" type="number" min="1" step="1" placeholder="e.g. 6"/></div>
+    <div class="fg full" id="if-reorder-row"><label>Reorder at <span style="font-weight:400;color:rgba(23,72,84,.4);">(order when the count is at or below this, in the same unit as par — leave blank for the default)</span></label><input id="if-reorder" type="number" min="0" step="any"/></div>
     <div class="fg full if-bar-only"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-batched" style="width:16px;height:16px;"/> Batched item</label></div>
     <div class="fg full if-bar-only"><label>Case Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 24 for a case of 24 cans/bottles)</span></label><input id="if-case-size" type="number" min="1" step="1" placeholder="e.g. 24" oninput="invCaseSizeChanged()"/></div>
     <div class="fg full if-bar-only"><label>Keg Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — set this if it's a draft keg)</span></label>
@@ -974,12 +976,12 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 
 <!-- INVENTORY PAR REVIEW MODAL (GM only) -->
 <div id="inv-review-modal" class="modal-ov" style="display:none;" onclick="closeInvReviewModal(event)">
-  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:640px;width:94vw;">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:760px;width:94vw;">
     <div class="modal-hdr">
       <div class="modal-title">🔔 Par Level Review</div>
       <button class="modal-close" onclick="closeInvReviewModal()">×</button>
     </div>
-    <div style="font-size:12.5px;color:rgba(23,72,84,.55);margin-bottom:12px;">Based on each item's trailing 4 weeks of usage. Edit any number before approving — nothing changes until you approve.</div>
+    <div style="font-size:12.5px;color:rgba(23,72,84,.55);margin-bottom:12px;">Based on each item's trailing 4 weeks of usage. Par is how full to get back to; “order at ≤” is when to order (about a week of usage plus a cushion, since we order weekly). Edit any number before approving — nothing changes until you approve.</div>
     <div id="inv-review-body" style="max-height:60vh;overflow-y:auto;"></div>
     <div class="modal-actions">
       <button class="modal-btn primary" onclick="approveInvReview()">Approve Changes</button>
@@ -10089,19 +10091,54 @@ function invIsKegTracked(item) { return !!(item && !invIsUnitTracked(item) && it
 // it only ever checked against a hardcoded par of 1).
 function invParOrderQty(item, cnt) {
   if(!cnt || typeof cnt.current_count !== 'number') return 0;
-  // Café & Paper Goods: any amount below par orders enough whole units to
-  // get back to it — a .25 cs par is never half a unit short, so the
-  // half-unit rule below would never suggest an order for it.
-  if(invIsUnitTracked(item)) {
-    // Café cases: loose items count as part of a case.
-    const loose = invIsCaseTracked(item) && typeof cnt.secondary_count === 'number' ? cnt.secondary_count / invPackSize(item) : 0;
-    const short = (item.par || 0) - cnt.current_count - loose;
-    return short > 0.0001 ? Math.ceil(short - 0.0001) : 0;
+  // Kegs: unchanged — half a keg short of par or more means swap in a fresh one.
+  if(invIsKegTracked(item)) {
+    const deficit = ((item && item.par) || 1) - cnt.current_count;
+    return deficit < 0.5 ? 0 : Math.ceil(deficit);
   }
-  const par = (item && item.par) || 1;
-  const deficit = par - cnt.current_count;
-  if(deficit < 0.5) return 0;
-  return Math.ceil(deficit);
+  // Everything else is min-max: above the item's "reorder at" level, order
+  // nothing (it'll last to next week's delivery); at or below it, order
+  // enough whole units/cases to get back up to par. Loose items count as
+  // part of a case.
+  const par = invIsUnitTracked(item) ? (item.par || 0) : ((item && item.par) || 1);
+  const onHand = invOnHand(item, cnt);
+  if(onHand > invReorderAt(item) + 0.0001) return 0;
+  const short = par - onHand;
+  return short > 0.0001 ? Math.ceil(short - 0.0001) : 0;
+}
+// On hand in par units: cases (+ loose ÷ case size) for case items, else the count itself.
+function invOnHand(item, cnt) {
+  const loose = invIsCaseTracked(item) && typeof cnt.secondary_count === 'number' ? cnt.secondary_count / invPackSize(item) : 0;
+  return cnt.current_count + loose;
+}
+// "Reorder at" (min) — the level at or below which this week's order should
+// include the item. Set per item (reorder_at column) or by the par review;
+// until then: 25% of par for anything bought by the case/unit, and half a
+// bottle under par for loose bottles (exactly the old bottle rule).
+const invRound = (v, step) => Math.round(Math.round(v / step) * step * 1000) / 1000;
+function invDefaultReorderAt(item) {
+  const par = invIsUnitTracked(item) ? (item.par || 0) : ((item && item.par) || 1);
+  if(invIsCaseTracked(item) || invIsUnitTracked(item)) return invRound(par * 0.25, 0.25);
+  return Math.max(0, par - 0.5);
+}
+function invReorderAt(item) {
+  const par = invIsUnitTracked(item) ? (item.par || 0) : ((item && item.par) || 1);
+  const set = item && typeof item.reorder_at === 'number' ? item.reorder_at : null;
+  return Math.min(set === null ? invDefaultReorderAt(item) : set, par);
+}
+const invHasReorderColumn = () => invItems.some(i => i && Object.prototype.hasOwnProperty.call(i, 'reorder_at'));
+// Par review suggestion: one week's usage plus the same criticality-based
+// safety cushion the par uses — "won't last until next week's delivery".
+function invRecommendedReorderAt(item, recPar) {
+  if(invIsKegTracked(item)) return null;
+  const stats = invRollingStats4wk(item.id);
+  if(stats === null) return null;
+  const z = INV_SERVICE_Z[item.criticality] || INV_SERVICE_Z.Medium;
+  const raw = stats.avg * INV_COVERAGE_WEEKS + z * stats.stdev * Math.sqrt(INV_COVERAGE_WEEKS);
+  const step = (invIsCaseTracked(item) || invIsUnitTracked(item)) ? 0.25 : 0.5;
+  const rec = Math.ceil(raw / step - 0.0001) * step;
+  const cap = typeof recPar === 'number' ? recPar : item.par;
+  return Math.round(Math.min(rec, cap) * 1000) / 1000;
 }
 
 function invActiveItems() { return invItems.filter(i => i.active && i.sub_tab === invView); }
@@ -10236,7 +10273,7 @@ function renderInvBeverages() {
           : unitTracked
           ? `<span style="color:rgba(23,72,84,.55);">${calEsc(unit)}</span>${it.sub_tab === 'cafe' ? `<br><span class="inv-set-case-link" title="Set how many come in a case to count full cases plus loose" onclick="openInvItemForm(${it.id})">+ case size</span>` : ''}`
           : caseTracked
-          ? `<input class="inv-units-input" type="number" step="1" min="0" value="${secVal}" oninput="invScheduleAutosave()" onblur="invFlushAutosave()"/>`
+          ? `<input class="inv-units-input" type="number" step="1" min="0" value="${secVal}" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/>`
           : (kegTracked ? dash : `<span class="inv-set-case-link" title="Set a Case Size on this item to track individual cans/bottles separately" onclick="openInvItemForm(${it.id})">+ Set case size</span>`);
         const kegOrderQty = (kegTracked && !isPaused) ? invParOrderQty(it, cnt) : 0;
         const orderCell = isPaused
@@ -10255,7 +10292,7 @@ function renderInvBeverages() {
           <td><span class="inv-pname">${calEsc(it.name)}</span>${pausedBadge}${flagsHtml}</td>
           <td><span class="inv-crit ${it.criticality}">${it.criticality}</span></td>
           <td>${vendorCell}</td>
-          <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span></td>
+          <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span>${kegTracked ? '' : `<div class="inv-reorder-note" title="Order when at or below this (${typeof it.reorder_at === 'number' ? 'set for this item' : 'default'})">order at ≤ ${invReorderAt(it)}</div>`}</td>
           <td class="num"><input class="inv-count-input" type="number" step="${caseTracked?'1':unitTracked?'any':'0.1'}" min="0" value="${curVal}" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/></td>
           <td class="num">${unitsCell}</td>
           <td class="num">${orderCell}</td>
@@ -10519,6 +10556,9 @@ function openInvItemForm(id) {
   document.getElementById('if-keg-size').value = kegSizeVal;
   document.getElementById('if-item-code').value = item ? ((codeMatch || kegSizeVal) ? '' : (item.item_code || '')) : '';
   document.getElementById('if-vendor').value = item ? (item.vendor || '') : '';
+  document.getElementById('if-reorder').value = item && typeof item.reorder_at === 'number' ? item.reorder_at : '';
+  document.getElementById('if-reorder').placeholder = item ? `Default: ${invDefaultReorderAt(item)}` : 'Default: 25% of par';
+  document.getElementById('if-reorder-row').style.display = invHasReorderColumn() ? '' : 'none';
   // Default to whichever section is the ONLY one currently filtered on
   // (so adding from a filtered-down view lands the new item where you're
   // looking) — with 3 sections now, that's "exactly one is on" rather
@@ -10590,6 +10630,10 @@ async function saveInvItem() {
       : caseSize ? `x${parseInt(caseSize,10)}` : (kegSize || itemCode || null),
     vendor: document.getElementById('if-vendor').value.trim() || null,
   };
+  if(invHasReorderColumn()) {
+    const r = document.getElementById('if-reorder').value.trim();
+    payload.reorder_at = r === '' || isNaN(parseFloat(r)) ? null : Math.max(0, parseFloat(r));
+  }
   try {
     let res;
     if(_invItemFormEditId) {
@@ -10703,6 +10747,8 @@ function openInvReviewModal(subTab) {
   const body = document.getElementById('inv-review-body');
   body.innerHTML = items.map(it => {
     const rec = invRecommendedPar(it);
+    const recRp = invHasReorderColumn() ? invRecommendedReorderAt(it, rec) : null;
+    const rpVal = recRp !== null ? recRp : invReorderAt(it);
     const flags = invFlagsFor(it);
     const delta = (rec === null) ? null : rec - it.par;
     const deltaHtml = rec === null ? '<span style="color:rgba(23,72,84,.4);font-size:12px;">no data yet</span>'
@@ -10716,6 +10762,7 @@ function openInvReviewModal(subTab) {
         <span style="font-size:12px;color:rgba(23,72,84,.5);">Current: ${it.par}</span>
         ${deltaHtml}
         <input class="inv-count-input" id="inv-rev-par-${it.id}" type="number" min="0" step="${invIsUnitTracked(it)?'any':'1'}" value="${rec===null?it.par:rec}" style="width:56px;"/>${invIsUnitTracked(it) ? `<span style="font-size:12px;color:rgba(23,72,84,.5);">${calEsc(invUnit(it))}</span>` : ''}
+        ${invHasReorderColumn() && !invIsKegTracked(it) ? `<span style="font-size:12px;color:rgba(23,72,84,.5);" title="Order when at or below this — about one week of usage plus a cushion">order at ≤</span><input class="inv-count-input" id="inv-rev-rp-${it.id}" type="number" min="0" step="any" value="${rpVal}" style="width:56px;"/>` : ''}
       </div>
     </div>`;
   }).join('') || '<div style="padding:24px;text-align:center;color:rgba(23,72,84,.4);">No active items to review.</div>';
@@ -11002,16 +11049,22 @@ async function submitInvOrder() {
 
 async function approveInvReview() {
   const items = invActiveItems();
-  const writes = [];
+  const writes = [], rpWrites = [];
   items.forEach(it => {
     const input = document.getElementById('inv-rev-par-'+it.id);
     if(!input) return;
     const newPar = parseFloat(input.value);
     if(!isNaN(newPar) && newPar !== it.par) writes.push({ id: it.id, par: newPar });
+    const rpInput = document.getElementById('inv-rev-rp-'+it.id);
+    if(rpInput && rpInput.value !== '') {
+      const newRp = Math.max(0, parseFloat(rpInput.value));
+      if(!isNaN(newRp) && newRp !== it.reorder_at) rpWrites.push({ id: it.id, reorder_at: newRp });
+    }
   });
   try {
     const parResults = await Promise.all(writes.map(w => fetch(`${INV_SUPA}/rest/v1/rally_inventory_items?id=eq.${w.id}`, { method:'PATCH', headers: {...INV_HDRS(), 'Prefer':'return=minimal'}, body: JSON.stringify({ par: w.par }) })));
-    const failedPar = parResults.find(r => !r.ok);
+    const rpResults = await Promise.all(rpWrites.map(w => fetch(`${INV_SUPA}/rest/v1/rally_inventory_items?id=eq.${w.id}`, { method:'PATCH', headers: {...INV_HDRS(), 'Prefer':'return=minimal'}, body: JSON.stringify({ reorder_at: w.reorder_at }) })));
+    const failedPar = parResults.find(r => !r.ok) || rpResults.find(r => !r.ok);
     if(failedPar) { console.warn('Par review approve failed', failedPar.status, await failedPar.text().catch(()=>'')); showToast('⚠ Could not save — check connection'); return; }
     const reviewStateRes = await fetch(`${INV_SUPA}/rest/v1/rally_inventory_review_state`, { method:'POST', headers: {...INV_HDRS(), 'Prefer':'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({ sub_tab:invView, last_reviewed_at: getTodayStr() }) });
     if(!reviewStateRes.ok) { console.warn('Par review state save failed', reviewStateRes.status, await reviewStateRes.text().catch(()=>'')); showToast('⚠ Could not save — check connection'); return; }
@@ -11034,7 +11087,8 @@ async function approveInvReview() {
     await Promise.all([loadInventoryItems(), loadInventoryReviewState()]);
     closeInvReviewModal();
     renderInvBeverages();
-    showToast(writes.length ? `${writes.length} par${writes.length===1?'':'s'} updated ✓` : 'Review complete — no changes needed ✓');
+    const parts = [writes.length ? `${writes.length} par${writes.length===1?'':'s'}` : '', rpWrites.length ? `${rpWrites.length} reorder level${rpWrites.length===1?'':'s'}` : ''].filter(Boolean);
+    showToast(parts.length ? `${parts.join(' and ')} updated ✓` : 'Review complete — no changes needed ✓');
   } catch(e) {
     console.warn('Par review approve failed', e);
     showToast('⚠ Could not save — check connection');
