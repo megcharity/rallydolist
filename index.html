@@ -735,7 +735,10 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .inv-paused-badge{display:block;font-size:10.5px;color:#b87000;font-weight:600;margin-top:1px;}
 .inv-paused-note{font-size:11.5px;color:rgba(23,72,84,.4);font-style:italic;}
 .inv-par-val{cursor:pointer;border-bottom:1px dashed rgba(23,72,84,.3);}
-.inv-reorder-note{font-size:10.5px;color:rgba(23,72,84,.5);margin-top:3px;white-space:nowrap;}
+.inv-reorder-note{font-size:10.5px;color:rgba(23,72,84,.5);margin-top:3px;white-space:nowrap;cursor:pointer;text-decoration:underline dotted;}
+.if-rp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.if-rp-chips button{padding:5px 11px;border:1px solid rgba(23,72,84,.25);border-radius:999px;background:#fff;color:var(--teal);font-size:12px;font-weight:600;cursor:pointer;}
+.if-rp-chips button.on{background:var(--teal);color:#fff;border-color:var(--teal);}
 .inv-par-val:hover{color:var(--teal);border-bottom-color:var(--teal);}
 .inv-vendor-val{cursor:pointer;font-size:12.5px;color:rgba(23,72,84,.55);border-bottom:1px dashed rgba(23,72,84,.3);white-space:nowrap;}
 .inv-vendor-val:hover{color:var(--teal);border-bottom-color:var(--teal);}
@@ -955,7 +958,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
       <select id="if-unit" onchange="invCaseSizeChanged()"></select>
     </div>
     <div class="fg full" id="if-unit-case-row" style="display:none;"><label>How many in a case? <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 6 for a case of 6 cartons; lets you count full cases plus loose)</span></label><input id="if-unit-case-size" type="number" min="1" step="1" placeholder="e.g. 6"/></div>
-    <div class="fg full" id="if-reorder-row"><label>Reorder at <span style="font-weight:400;color:rgba(23,72,84,.4);">(order when the count is at or below this, in the same unit as par — leave blank for the default)</span></label><input id="if-reorder" type="number" min="0" step="any"/></div>
+    <div class="fg full" id="if-reorder-row"><label>Reorder at <span style="font-weight:400;color:rgba(23,72,84,.4);">(order when the count is at or below this, in the same unit as par — leave blank for the default)</span></label><input id="if-reorder" type="number" min="0" step="any" oninput="invRpChipsSync()"/><div class="if-rp-chips" id="if-rp-chips"></div></div>
     <div class="fg full if-bar-only"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-batched" style="width:16px;height:16px;"/> Batched item</label></div>
     <div class="fg full if-bar-only"><label>Case Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 24 for a case of 24 cans/bottles)</span></label><input id="if-case-size" type="number" min="1" step="1" placeholder="e.g. 24" oninput="invCaseSizeChanged()"/></div>
     <div class="fg full if-bar-only"><label>Keg Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — set this if it's a draft keg)</span></label>
@@ -10126,6 +10129,14 @@ function invReorderAt(item) {
   const set = item && typeof item.reorder_at === 'number' ? item.reorder_at : null;
   return Math.min(set === null ? invDefaultReorderAt(item) : set, par);
 }
+// Quick picks under the Reorder at box: 0.25 / 0.5 / 0.75 / 1, plus Default (blank).
+function invRpChipsSync() {
+  const box = document.getElementById('if-reorder'), wrap = document.getElementById('if-rp-chips');
+  if(!box || !wrap) return;
+  const cur = box.value.trim();
+  wrap.innerHTML = [['', 'Default'], ['0.25', '0.25'], ['0.5', '0.5'], ['0.75', '0.75'], ['1', '1']].map(([v, l]) =>
+    `<button type="button" class="${(cur === '' ? v === '' : v !== '' && parseFloat(cur) === parseFloat(v)) ? 'on' : ''}" onclick="document.getElementById('if-reorder').value='${v}';invRpChipsSync()">${l}</button>`).join('');
+}
 const invHasReorderColumn = () => invItems.some(i => i && Object.prototype.hasOwnProperty.call(i, 'reorder_at'));
 // Par review suggestion: one week's usage plus the same criticality-based
 // safety cushion the par uses — "won't last until next week's delivery".
@@ -10292,7 +10303,7 @@ function renderInvBeverages() {
           <td><span class="inv-pname">${calEsc(it.name)}</span>${pausedBadge}${flagsHtml}</td>
           <td><span class="inv-crit ${it.criticality}">${it.criticality}</span></td>
           <td>${vendorCell}</td>
-          <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span>${kegTracked ? '' : `<div class="inv-reorder-note" title="Order when at or below this (${typeof it.reorder_at === 'number' ? 'set for this item' : 'default'})">order at ≤ ${invReorderAt(it)}</div>`}</td>
+          <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span>${kegTracked ? '' : `<div class="inv-reorder-note" title="Order when at or below this (${typeof it.reorder_at === 'number' ? 'set for this item' : 'default'}) — click to change" onclick="openInvItemForm(${it.id})">order at ≤ ${invReorderAt(it)}</div>`}</td>
           <td class="num"><input class="inv-count-input" type="number" step="${caseTracked?'1':unitTracked?'any':'0.1'}" min="0" value="${curVal}" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/></td>
           <td class="num">${unitsCell}</td>
           <td class="num">${orderCell}</td>
@@ -10559,6 +10570,7 @@ function openInvItemForm(id) {
   document.getElementById('if-reorder').value = item && typeof item.reorder_at === 'number' ? item.reorder_at : '';
   document.getElementById('if-reorder').placeholder = item ? `Default: ${invDefaultReorderAt(item)}` : 'Default: 25% of par';
   document.getElementById('if-reorder-row').style.display = invHasReorderColumn() ? '' : 'none';
+  invRpChipsSync();
   // Default to whichever section is the ONLY one currently filtered on
   // (so adding from a filtered-down view lands the new item where you're
   // looking) — with 3 sections now, that's "exactly one is on" rather
@@ -10933,7 +10945,7 @@ function invBuildOrderGroups(weekEnding) {
       // out there rather than showing something misleading.
       abcCode: it.sub_tab === 'bar' ? (it.item_code || null) : null,
       orderLabel: unit ? `${orderQty} ${unit}` : caseTracked ? `${orderQty} cs` : kegTracked ? `${orderQty} keg` : `${orderQty} btl`,
-      parLabel: unit ? `${it.par} ${unit}` : caseTracked ? `${it.par} cs` : String(it.par),
+      parLabel: (unit ? `${it.par} ${unit}` : caseTracked ? `${it.par} cs` : String(it.par)) + (kegTracked ? '' : ` (order at ≤ ${invReorderAt(it)})`),
       onHandLabel: unit
         ? (typeof cnt.current_count === 'number' ? `${cnt.current_count} ${unit}${caseTracked && typeof cnt.secondary_count === 'number' ? ', ' + cnt.secondary_count + ' loose' : ''}` : '—')
         : caseTracked
