@@ -71,7 +71,7 @@
     const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRuZG5rdnhlZmpnY3VmbGxra3BqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDU5MTAsImV4cCI6MjA4OTYyMTkxMH0.IF6Lu_CLTP9-eg8_1Ibk8eucty0JN1PZcQikTIetgEs';
     const PIN = '12345';
     const PIN_KEY = 'rally-pickle-champs-pin';
-    const REPORT_EMAILS = 'rjohanson@rallypickleball.com,barrett@rallypickleball.com,meg@rallypickleball.com';
+    const REPORT_EMAILS = 'rjohanson@rallypickleball.com,barrett@rallypickleball.com,meg@rallypickleball.com,mmcconnell@rallypickleball.com,kdougherty@rallypickleball.com';
     const EMAILJS = { service: 'service_yuz9zab', template: 'template_mau6cu9', publicKey: 'Xv8PW_nj-tZKsC279' };
     const HDRS = { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' };
     const MAX_PROGRAMS = 6, MAX_INCIDENTS = 5;
@@ -346,7 +346,7 @@
       const shifts = ['am', 'pm'].filter(p => p === state.shift || hasContent(p));
       const issues = shifts.flatMap(problems);
       if (issues.length) { alert(issues.join('\n')); return; }
-      if (!confirm(`Email the final Pickle Champs report (${shifts.map(s => s.toUpperCase()).join(' + ')}) to Barrett, R Johanson and Meg?`)) return;
+      if (!confirm(`Email the final Pickle Champs report (${shifts.map(s => s.toUpperCase()).join(' + ')}) to Barrett, R Johanson, Meg, Murphy and Kevin?`)) return;
       if (!(await savePending())) return;
       // Re-read the latest copy so nothing a teammate just added is left out, and so it can't be sent twice.
       const latest = await loadReport(state.date);
