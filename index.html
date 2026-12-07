@@ -953,6 +953,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
     <div class="fg full" id="if-unit-row" style="display:none;"><label>Count unit <span style="font-weight:400;color:rgba(23,72,84,.4);">(what you count and order in, e.g. cs for a case)</span></label>
       <select id="if-unit" onchange="invCaseSizeChanged()"></select>
     </div>
+    <div class="fg full" id="if-unit-case-row" style="display:none;"><label>How many in a case? <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 6 for a case of 6 cartons; lets you count full cases plus loose)</span></label><input id="if-unit-case-size" type="number" min="1" step="1" placeholder="e.g. 6"/></div>
     <div class="fg full if-bar-only"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-batched" style="width:16px;height:16px;"/> Batched item</label></div>
     <div class="fg full if-bar-only"><label>Case Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 24 for a case of 24 cans/bottles)</span></label><input id="if-case-size" type="number" min="1" step="1" placeholder="e.g. 24" oninput="invCaseSizeChanged()"/></div>
     <div class="fg full if-bar-only"><label>Keg Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — set this if it's a draft keg)</span></label>
@@ -9800,7 +9801,9 @@ const INV_SUBTAB_LABEL = { bar: 'Liquor', beerwine: 'Beer & Wine', garnish: 'Gar
 const INV_UNIT_SUBTABS = ['cafe', 'paper'];
 const INV_UNITS = ['cs', 'pack', 'sleeve', 'box', 'bag', 'roll', 'ea', 'bottle', 'jar', 'can', 'carton', 'jug', 'gal', 'lb', 'stack', 'shaker', 'bunch', 'tea bags'];
 function invIsUnitTracked(item) { return !!item && INV_UNIT_SUBTABS.includes(item.sub_tab); }
-function invUnit(item) { return invIsUnitTracked(item) ? ((item.item_code || '').trim() || 'ea') : ''; }
+// A café/paper item can also carry a case size after its unit ("cs x6" =
+// a case of 6): it's then counted like bar cases — full cases + loose.
+function invUnit(item) { return invIsUnitTracked(item) ? ((item.item_code || '').trim().replace(/\s*x\d+$/, '') || 'ea') : ''; }
 function invSetGroup(group) {
   if(!INV_GROUPS[group] || group === invGroup) return;
   invFlushAutosave();
@@ -10065,8 +10068,12 @@ function invSparkline(itemId) {
 // (you swap a whole keg, never reorder a fraction). Everything else
 // (Bar/liquor, wine sold loose by the bottle) keeps the original single
 // current-count + order-qty model.
-function invIsCaseTracked(item) { return !!(item && !invIsUnitTracked(item) && item.item_code && /^x\d+$/.test(item.item_code.trim())); }
-function invPackSize(item) { const m = item && item.item_code && item.item_code.trim().match(/^x(\d+)$/); return m ? parseInt(m[1], 10) : 1; }
+function invIsCaseTracked(item) {
+  if(!item || !item.item_code) return false;
+  const code = item.item_code.trim();
+  return invIsUnitTracked(item) ? /\sx\d+$/.test(code) : /^x\d+$/.test(code);
+}
+function invPackSize(item) { const m = item && item.item_code && item.item_code.trim().match(/(?:^|\s)x(\d+)$/); return m ? parseInt(m[1], 10) : 1; }
 function invIsKegTracked(item) { return !!(item && !invIsUnitTracked(item) && item.item_code && /keg/i.test(item.item_code)); }
 // The shared "does this need an order yet" rule for every par-tracked item
 // (kegs, bottles, cases alike): off by less than half a unit from par,
@@ -10086,7 +10093,9 @@ function invParOrderQty(item, cnt) {
   // get back to it — a .25 cs par is never half a unit short, so the
   // half-unit rule below would never suggest an order for it.
   if(invIsUnitTracked(item)) {
-    const short = (item.par || 0) - cnt.current_count;
+    // Café cases: loose items count as part of a case.
+    const loose = invIsCaseTracked(item) && typeof cnt.secondary_count === 'number' ? cnt.secondary_count / invPackSize(item) : 0;
+    const short = (item.par || 0) - cnt.current_count - loose;
     return short > 0.0001 ? Math.ceil(short - 0.0001) : 0;
   }
   const par = (item && item.par) || 1;
@@ -10222,8 +10231,10 @@ function renderInvBeverages() {
         // using it. Paused items (seasonal, not currently ordered) skip
         // all of that and just show a flat "Paused" note instead — still
         // countable, just excluded from every order suggestion.
-        const unitsCell = unitTracked
-          ? `<span style="color:rgba(23,72,84,.55);">${calEsc(unit)}</span>`
+        const unitsCell = (unitTracked && caseTracked)
+          ? `<input class="inv-units-input" type="number" step="1" min="0" value="${secVal}" title="Loose (${invPackSize(it)} per ${calEsc(unit)})" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/>`
+          : unitTracked
+          ? `<span style="color:rgba(23,72,84,.55);">${calEsc(unit)}</span>${it.sub_tab === 'cafe' ? `<br><span class="inv-set-case-link" title="Set how many come in a case to count full cases plus loose" onclick="openInvItemForm(${it.id})">+ case size</span>` : ''}`
           : caseTracked
           ? `<input class="inv-units-input" type="number" step="1" min="0" value="${secVal}" oninput="invScheduleAutosave()" onblur="invFlushAutosave()"/>`
           : (kegTracked ? dash : `<span class="inv-set-case-link" title="Set a Case Size on this item to track individual cans/bottles separately" onclick="openInvItemForm(${it.id})">+ Set case size</span>`);
@@ -10245,7 +10256,7 @@ function renderInvBeverages() {
           <td><span class="inv-crit ${it.criticality}">${it.criticality}</span></td>
           <td>${vendorCell}</td>
           <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span></td>
-          <td class="num"><input class="inv-count-input" type="number" step="${unitTracked?'any':caseTracked?'1':'0.1'}" min="0" value="${curVal}" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/></td>
+          <td class="num"><input class="inv-count-input" type="number" step="${caseTracked?'1':unitTracked?'any':'0.1'}" min="0" value="${curVal}" oninput="invOnCountInput(${it.id})" onblur="invFlushAutosave()"/></td>
           <td class="num">${unitsCell}</td>
           <td class="num">${orderCell}</td>
           <td>${invSparkline(it.id)}</td>
@@ -10294,7 +10305,7 @@ function renderInvBeverages() {
       <table class="inv-table">
         <thead><tr>
           <th>Product</th><th>Criticality</th><th>Vendor</th><th class="num">Par</th>
-          <th class="num">${fmtCalDate(invWeekEnding)}</th><th class="num">${invGroup === 'bar' ? 'Individual Cans' : 'Unit'}</th><th class="num">Order</th>
+          <th class="num">${fmtCalDate(invWeekEnding)}</th><th class="num">${invGroup === 'bar' ? 'Individual Cans' : invGroup === 'cafe' ? 'Loose · Unit' : 'Unit'}</th><th class="num">Order</th>
           <th>Trend</th><th></th>
         </tr></thead>
         <tbody>${rows}</tbody>
@@ -10324,12 +10335,14 @@ function invOnCountInput(itemId) {
   const ordInput = document.getElementById('inv-order-'+itemId);
   if(!ordInput) return; // kegs and paused items have no order field at all
   const cur = parseFloat(curInput.value);
+  const looseInput = row.querySelector('.inv-units-input');
+  const loose = looseInput && looseInput.value !== '' ? parseFloat(looseInput.value) : null;
   // Same half-unit-short-of-par threshold as kegs (invParOrderQty): within
   // half a unit of par, it'll make it through to next week, so don't
   // suggest an order yet; half a unit short or more, suggest enough to
   // get back to par, rounded up (you can't order 0.8 of a bottle/case).
   // Still just a default — the manager can type over it either way.
-  if(!isNaN(cur) && item) ordInput.value = invParOrderQty(item, { current_count: cur });
+  if(!isNaN(cur) && item) ordInput.value = invParOrderQty(item, { current_count: cur, secondary_count: loose });
   invScheduleAutosave();
 }
 
@@ -10515,6 +10528,7 @@ function openInvItemForm(id) {
     : (INV_SUBTABS.length === 1 ? INV_SUBTABS[0] : onSections.length === 1 ? onSections[0] : INV_SUBTABS[0]);
   const unitSel = document.getElementById('if-unit');
   const curUnit = item && invIsUnitTracked(item) ? invUnit(item) : 'cs';
+  document.getElementById('if-unit-case-size').value = item && invIsUnitTracked(item) && invIsCaseTracked(item) ? invPackSize(item) : '';
   unitSel.innerHTML = [...new Set([...INV_UNITS, curUnit])].map(u => `<option value="${calEsc(u)}"${u === curUnit ? ' selected' : ''}>${calEsc(u)}</option>`).join('');
   if(item && invIsUnitTracked(item)) {
     // item_code holds the unit for café/paper, not a case size or code
@@ -10550,6 +10564,7 @@ function invFormSectionChanged() {
   document.getElementById('if-category').placeholder = ex.category;
   const unitSection = INV_UNIT_SUBTABS.includes(sectionVal);
   document.getElementById('if-unit-row').style.display = unitSection ? '' : 'none';
+  document.getElementById('if-unit-case-row').style.display = sectionVal === 'cafe' ? '' : 'none';
   document.querySelectorAll('#inv-item-form-modal .if-bar-only').forEach(el => { el.style.display = unitSection ? 'none' : ''; });
   invCaseSizeChanged();
 }
@@ -10563,6 +10578,7 @@ async function saveInvItem() {
   const itemCode = document.getElementById('if-item-code').value.trim();
   const subTab = document.getElementById('if-subtab').value;
   const unitSection = INV_UNIT_SUBTABS.includes(subTab);
+  const unitCase = subTab === 'cafe' ? (parseInt(document.getElementById('if-unit-case-size').value, 10) || 0) : 0;
   const payload = {
     name,
     sub_tab: subTab,
@@ -10570,7 +10586,7 @@ async function saveInvItem() {
     criticality: document.getElementById('if-criticality').value,
     par: parseFloat(document.getElementById('if-par').value) || 0,
     batched: unitSection ? false : document.getElementById('if-batched').checked,
-    item_code: unitSection ? (document.getElementById('if-unit').value || 'ea')
+    item_code: unitSection ? (document.getElementById('if-unit').value || 'ea') + (unitCase ? ` x${unitCase}` : '')
       : caseSize ? `x${parseInt(caseSize,10)}` : (kegSize || itemCode || null),
     vendor: document.getElementById('if-vendor').value.trim() || null,
   };
@@ -10872,7 +10888,7 @@ function invBuildOrderGroups(weekEnding) {
       orderLabel: unit ? `${orderQty} ${unit}` : caseTracked ? `${orderQty} cs` : kegTracked ? `${orderQty} keg` : `${orderQty} btl`,
       parLabel: unit ? `${it.par} ${unit}` : caseTracked ? `${it.par} cs` : String(it.par),
       onHandLabel: unit
-        ? (typeof cnt.current_count === 'number' ? `${cnt.current_count} ${unit}` : '—')
+        ? (typeof cnt.current_count === 'number' ? `${cnt.current_count} ${unit}${caseTracked && typeof cnt.secondary_count === 'number' ? ', ' + cnt.secondary_count + ' loose' : ''}` : '—')
         : caseTracked
         ? `${cnt.current_count || 0} cs${typeof cnt.secondary_count === 'number' ? ', ' + cnt.secondary_count + ' loose' : ''}`
         : (typeof cnt.current_count === 'number' ? String(cnt.current_count) : '—'),
