@@ -246,6 +246,7 @@
           ${area(`${p}_pk${i}_wins`, 'Wins (what went well)')}
           ${area(`${p}_pk${i}_improve`, 'Improvements')}` : ''}
           ${area(`${p}_pk${i}_notes`, isEvent(p, i) ? 'Other notes' : 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
+          ${area(`${p}_pk${i}_overheard`, 'What did you overhear from the players?<br><em style="font-weight:400;">You are our eyes and ears 👀</em>', { ph: 'Comments, compliments, complaints, requests — anything players said' })}
           ${isIndoor(p, i) ? indoorChecklist(p, i) : ''}
         </div></div>`;
       }
@@ -406,7 +407,8 @@
             ${event && has(d[`${p}_pk${i}_wins`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Wins:</em> ${h(d[`${p}_pk${i}_wins`])}</div>` : ''}
             ${event && has(d[`${p}_pk${i}_improve`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Improvements:</em> ${h(d[`${p}_pk${i}_improve`])}</div>` : ''}
             ${dropIn && has(d[`${p}_pk${i}_signups`]) ? `<div style="margin-top:4px;font-size:12px;"><em>New-player sign-ups:</em> ${h(d[`${p}_pk${i}_signups`])}</div>` : ''}
-            ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}${inList}</div>`;
+            ${has(d[`${p}_pk${i}_notes`]) ? `<div style="margin-top:4px;font-size:12px;">${h(d[`${p}_pk${i}_notes`])}</div>` : ''}
+            ${has(d[`${p}_pk${i}_overheard`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Overheard from players:</em> ${h(d[`${p}_pk${i}_overheard`])}</div>` : ''}${inList}</div>`;
         }
         const ni = parseInt(d[`${p}_inc_count`], 10) || 0;
         let incs = '';
