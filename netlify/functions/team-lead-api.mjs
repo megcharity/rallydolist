@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, recordChecklistSignOff, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
 
 const SUPABASE_URL = 'https://dndnkvxefjgcufllkkpj.supabase.co';
-const FIELD_PATTERN = /^(am|pm)_(shift_start|shift_end|court_res|count_time|peak_times|prog_(events|activ|pickle|incidents|event_count|activ_count|pickle_count|incidents_count)|host_desk|cafe|captains|team_lead|swarmer|bar|staffing|coaching|comp_notes|eighty_food|eighty_bar|rm_issues|shift_notes|covers|food_sales|bev_sales|pos_comps_amt|neg_comps_amt|neg_comp_notes|ev[1-6]_(name|rating|need_followup|well|improve|poc|followup)|ac[1-6]_(name|attendance|notes)|pk_[1-6]_(name|players|notes)|inc[1-5]_(name|phone|email|date|time|location|desc|injuries|injuries_desc|witnesses|witnesses_info|police|police_report|medical|medical_loc|notes))$/;
+const FIELD_PATTERN = /^(am|pm)_(shift_start|shift_end|court_res|count_time|peak_times|prog_(events|activ|pickle|incidents|event_count|activ_count|pickle_count|incidents_count)|host_desk|cafe|captains|team_lead|swarmer|bar|staffing|coaching|comp_notes|eighty_food|eighty_bar|rm_issues|shift_notes|mgr_name|mgr_left|mgr_summary|mgr_callouts|covers|food_sales|bev_sales|pos_comps_amt|neg_comps_amt|neg_comp_notes|ev[1-6]_(name|rating|need_followup|well|improve|poc|followup)|ac[1-6]_(name|attendance|notes)|pk_[1-6]_(name|players|notes)|inc[1-5]_(name|phone|email|date|time|location|desc|injuries|injuries_desc|witnesses|witnesses_info|police|police_report|medical|medical_loc|notes))$/;
 
 const todayInCharlotte = () => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/New_York',

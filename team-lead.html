@@ -205,6 +205,11 @@
         ? `<div class="notice success">${pm ? (entry.email_sent_at ? 'The completed report has been emailed.' : 'The PM report is submitted. The email can be retried below.') : 'AM handoff saved and submitted.'}</div>`
         : `<div class="hint">Your draft saves automatically. Team Leads share today’s AM and PM entries.</div>`;
       let form = `<div class="notice">${pm ? 'PM closing report. Put your name in the Team Lead field under Team.' : 'AM handoff. Put your name in the Team Lead field under Team.'}</div>`;
+      if (pm) form += `<div class="section-title">Manager Handoff</div><div class="hint">Manager: fill this out before you head out.</div><div class="grid">
+        ${field('pm_mgr_name', 'Manager name')}${field('pm_mgr_left', 'Time you left', 'time')}
+        ${area('pm_mgr_summary', 'How did the shift go?', true, 'A quick summary of the shift so far')}
+        ${area('pm_mgr_callouts', 'Call-outs', true, 'Anything the Team Lead needs to know or handle tonight')}
+      </div>`;
       form += `<div class="section-title">${pm ? 'PM Closing Report' : 'AM Handoff'}</div>`;
       form += `<div class="grid">
         ${field(`${prefix}_shift_start`, 'Shift start', 'time')}${field(`${prefix}_shift_end`, 'Shift end', 'time')}

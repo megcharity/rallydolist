@@ -3798,6 +3798,9 @@ async function srSendEmail(dateOverride) {
         ${pmIncidents ? '<div style="margin-bottom:14px;">'+pmIncidents+'</div>' : ''}
 
         <table cellpadding="0" cellspacing="0">
+          ${val(d.pm_mgr_name)||val(d.pm_mgr_summary)||val(d.pm_mgr_callouts) ? row('Manager handoff', [val(d.pm_mgr_name), val(d.pm_mgr_left) && 'left '+val(d.pm_mgr_left)].filter(Boolean).join(' · ')) : ''}
+          ${val(d.pm_mgr_summary) ? row('How the shift went', val(d.pm_mgr_summary)) : ''}
+          ${val(d.pm_mgr_callouts) ? row('Call-outs', val(d.pm_mgr_callouts)) : ''}
           ${row('Court reservations', val(d.pm_court_res))}
           ${row('Peak times', val(d.pm_peak_times))}
           ${pmTeam ? row('Team', pmTeam) : ''}
@@ -4824,6 +4827,9 @@ async function srLoadReportForDate(date, recordId) {
         r2('<div>'+lbl('Team Lead')+lockedDiv('pm_team_lead')+'</div>','<div>'+lbl('Bar')+lockedDiv('pm_bar')+'</div>')+
         r2('<div>'+lbl('Swarmer')+lockedDiv('pm_swarmer')+'</div>','<div>'+lbl('Staffing Adjustments')+lockedDiv('pm_staffing')+'</div>')+
         lbl('Coaching & Feedback Notes')+lockedTA('pm_coaching')+
+        ((snap.pm_mgr_name||snap.pm_mgr_left||snap.pm_mgr_summary||snap.pm_mgr_callouts) ? sec('PM · MANAGER HANDOFF')+
+          r2('<div>'+lbl('Manager')+lockedDiv('pm_mgr_name')+'</div>','<div>'+lbl('Time left')+lockedDiv('pm_mgr_left')+'</div>')+
+          lbl('How did the shift go?')+lockedTA('pm_mgr_summary')+lbl('Call-outs')+lockedTA('pm_mgr_callouts') : '')+
         sec('PM · REPAIRS, MAINTENANCE & CLEANING')+lockedTA('pm_rm_issues')+
         sec('PM · SHIFT NOTES & CLOSE')+lockedTA('pm_shift_notes')+
       '</div>';

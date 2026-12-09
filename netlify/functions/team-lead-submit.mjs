@@ -29,6 +29,10 @@ const AM_FIELDS = [
 ];
 
 const PM_FIELDS = [
+  ['pm_mgr_name', 'Manager handoff from'],
+  ['pm_mgr_left', 'Manager left at'],
+  ['pm_mgr_summary', 'Manager: how the shift went'],
+  ['pm_mgr_callouts', 'Manager call-outs'],
   ['pm_manager_name', 'Manager / Team Lead'],
   ['pm_shift_start', 'Shift start'],
   ['pm_shift_end', 'Shift end'],
