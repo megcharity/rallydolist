@@ -57,7 +57,7 @@ input[type=checkbox]::after{content:"";width:11px;height:6px;border-left:2.5px s
 input[type=checkbox]:checked{background:var(--navy)}
 input[type=checkbox]:checked::after{opacity:1}
 input[type=checkbox]:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-@media (max-width:720px){
+@media (max-width:720px){.bar2 div{font-size:10px} 
   .sec{padding:22px 18px}
   .compare{grid-template-columns:1fr}
   .compare>div+div{border-left:0;border-top:1.5px solid var(--navy)}
@@ -83,6 +83,27 @@ input[type=checkbox]:focus-visible{outline:3px solid var(--orange);outline-offse
 .bar i{display:block;height:44px;border-radius:3px;position:relative}
 .bar i::after{content:"$10";position:absolute;inset:0;display:grid;place-content:center;font-style:normal;font-size:12px;font-weight:600;color:var(--cream)}
 .bar i.c3::after{color:var(--navy)}
+.calc{background:var(--paper);border:1.5px solid var(--navy);border-radius:4px;padding:18px}
+.calc label{font-size:13px;font-weight:600}
+.calc input[type=number]{display:block;width:100%;margin-top:4px;padding:8px 10px;font:16px "Hanken Grotesk",sans-serif;color:var(--navy);border:1.5px solid var(--line);border-radius:4px;background:#fff}
+.pool{display:block;max-width:220px}
+.pool span{display:flex;align-items:center;gap:6px;font-size:18px}
+.hrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.ev{display:flex;gap:10px;align-items:center;margin:14px 0 4px;font-weight:400!important;font-size:14px!important;cursor:pointer}
+.bar2{display:flex;height:46px;border-radius:4px;overflow:hidden;margin:14px 0;border:1.5px solid var(--navy)}
+.bar2 div{display:grid;place-content:center;font-size:12px;font-weight:600;color:var(--cream);white-space:nowrap;overflow:hidden;transition:flex-grow .3s}
+.bar2 div.dark{color:var(--navy)}
+.cx-sum{margin-top:10px;font-size:14px}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-child{border-top:0;padding-top:0}
+.q p.qq{font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opts button{font:15px "Hanken Grotesk",sans-serif;color:var(--navy);background:var(--paper);border:1.5px solid var(--navy);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:40px}
+.opts button.right{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.opts button.wrong{background:rgba(245,134,100,.25);border-color:var(--coral)}
+.why{margin-top:10px;font-size:14px;padding:10px 14px;border-radius:4px}
+.why.ok{background:var(--sage)} .why.no{background:rgba(245,134,100,.18)}
+.score{margin-top:6px;font-weight:600}
 table.t{width:100%;border-collapse:collapse;background:var(--paper);border:1.5px solid var(--navy);border-radius:4px;font-size:15px}
 table.t th,table.t td{padding:9px 14px;text-align:left;border-top:1px solid var(--line)}
 table.t th{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;border-top:0}
@@ -149,6 +170,24 @@ table.t tr.total td{font-weight:600;border-top:1.5px solid var(--navy)}
     </div>
 
     <div class="sec">
+      <div class="sec-head"><div><h2>Try it <em>yourself</em></h2><p>Change the numbers and watch the split update. Try a busy night, a slow morning, or add a Team Lead.</p></div></div>
+      <div class="calc">
+        <label class="pool">Tips in the pool <span>$<input type="number" id="cx-pool" min="0" step="10" value="100" inputmode="decimal"></span></label>
+        <div class="hrs">
+          <label>Captain hours<input type="number" data-role="0" min="0" step="0.5" value="4" inputmode="decimal"></label>
+          <label>Bartender hours<input type="number" data-role="1" min="0" step="0.5" value="3" inputmode="decimal"></label>
+          <label>Swarmer hours<input type="number" data-role="2" min="0" step="0.5" value="5" inputmode="decimal"></label>
+          <label>Team Lead hours<input type="number" data-role="3" min="0" step="0.5" value="0" inputmode="decimal"></label>
+          <label>Pickle Champ hours<input type="number" data-role="4" min="0" step="0.5" value="0" inputmode="decimal"></label>
+        </div>
+        <label class="ev"><input type="checkbox" id="cx-event"> <span>These were <b>event hours</b> (Captain and Bartender 1.2, Swarmer 0.72)</span></label>
+        <div class="bar2" id="cx-bar"></div>
+        <table class="t" id="cx-out"></table>
+        <p class="cx-sum" id="cx-sum"></p>
+      </div>
+    </div>
+
+    <div class="sec">
       <div class="sec-head"><div><h2>4 · Base <em>hourly pay</em></h2><p>This is on top of tips.</p></div></div>
       <table class="t">
         <tr><th>Role</th><th class="n">Regular hours</th><th class="n">Event hours</th></tr>
@@ -169,6 +208,11 @@ table.t tr.total td{font-weight:600;border-top:1.5px solid var(--navy)}
         <li><div><b>Coach anyone who isn't pulling their weight</b><p class="d">The team is sharing tips with each other. They need to trust that everyone is helping. If someone isn't, coach them on it during the shift.</p></div></li>
         <li><div><b>Explain it simply</b><p class="d">"All tips go in one pool. You get a share based on your hours and your role's points." Tips still go up and down with how busy we are, who's working and how many hours.</p></div></li>
       </ol>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>Quick <em>check</em></h2><p>Tap an answer. You'll see right away if you got it.</p></div></div>
+      <div id="quiz"></div>
     </div>
 
     <div class="sec">
@@ -220,6 +264,52 @@ if(embedded){
   });
   window.parent.postMessage({rallyChapterReady:true, chapterKey:'m16'}, window.location.origin);
 }
+
+/* ---- Try it yourself ---- */
+var ROLES=[["Captain",1,1.2,"c1",""],["Bartender",1,1.2,"c2",""],["Swarmer",0.6,0.72,"c3","dark"],["Team Lead",0.8,0.8,"c4","dark"],["Pickle Champ",0.8,0.8,"c5","dark"]];
+function money(n){return "$"+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,"");}
+function cxRun(){
+  var pool=Math.max(0,parseFloat(document.getElementById('cx-pool').value)||0);
+  var ev=document.getElementById('cx-event').checked;
+  var rows=[],total=0;
+  document.querySelectorAll('.hrs input').forEach(function(inp){
+    var r=ROLES[+inp.getAttribute('data-role')],h=Math.max(0,parseFloat(inp.value)||0),w=ev?r[2]:r[1],pts=h*w;
+    rows.push({r:r,h:h,w:w,pts:pts});total+=pts;
+  });
+  var per=total>0?pool/total:0;
+  var used=rows.filter(function(x){return x.h>0;});
+  document.getElementById('cx-bar').innerHTML=used.map(function(x){return '<div class="'+x.r[3]+' '+x.r[4]+'" style="flex:'+x.pts+' 1 0">'+x.r[0]+'</div>';}).join('')||'<div style="flex:1;color:var(--navy)">Add some hours</div>';
+  document.getElementById('cx-out').innerHTML='<tr><th>Who</th><th class="n">Points</th><th class="n">Tips</th><th class="n">Per hour</th></tr>'+
+    used.map(function(x){var pay=x.pts*per;return '<tr><td>'+x.r[0]+'</td><td class="n">'+x.h+' × '+x.w+' = '+(Math.round(x.pts*100)/100)+'</td><td class="n">'+money(pay)+'</td><td class="n">'+money(pay/x.h)+'</td></tr>';}).join('')+
+    '<tr class="total"><td>Total</td><td class="n">'+(Math.round(total*100)/100)+' points</td><td class="n">'+money(pool)+'</td><td></td></tr>';
+  document.getElementById('cx-sum').innerHTML=total>0?money(pool)+' ÷ '+(Math.round(total*100)/100)+' points = <b>'+money(per)+' a point</b>. Tips per hour don\'t include base pay.':'';
+}
+document.querySelectorAll('.calc input').forEach(function(i){i.addEventListener('input',cxRun);i.addEventListener('change',cxRun);});
+cxRun();
+
+/* ---- Quick check ---- */
+var QUIZ=[
+ {q:"A Swarmer works 5 hours (not an event). How many points do they earn?",o:["5","3","4"],a:1,why:"5 hours × 0.6 points = 3 points."},
+ {q:"The pool is $300 and the team earned 20 points. What is one point worth?",o:["$15","$20","$6"],a:0,why:"$300 ÷ 20 points = $15 a point."},
+ {q:"A Captain works 4 hours during a scheduled event. How many points?",o:["4","4.8","3.2"],a:1,why:"Event hours earn 1.2 points for Captains: 4 × 1.2 = 4.8."},
+ {q:"A guest leaves a $100 tip on a card. How much goes into the pool?",o:["$100","$97.50","$90"],a:1,why:"The 2.5% card fee comes out first: $100 − $2.50 = $97.50."},
+ {q:"A Team Lead is on tonight's schedule. What changes?",o:["Nothing, they're extra","One less Captain is scheduled","The Team Lead keeps their own tips"],a:1,why:"Team Leads and Pickle Champs replace a Captain, so we aren't adding another person to split the same pool."}
+];
+function quizRender(){
+  var right=0,done=0;
+  document.getElementById('quiz').innerHTML=QUIZ.map(function(x,i){
+    var pick=state['q'+i];var has=pick!==undefined&&pick!==null&&pick!=='';
+    if(has){done++;if(+pick===x.a)right++;}
+    return '<div class="q"><p class="qq">'+(i+1)+'. '+x.q+'</p><div class="opts">'+x.o.map(function(o,j){
+      var cls=has&&j===x.a?'right':(has&&+pick===j?'wrong':'');
+      return '<button type="button" class="'+cls+'" onclick="quizPick('+i+','+j+')">'+o+'</button>';}).join('')+'</div>'+
+      (has?'<div class="why '+(+pick===x.a?'ok':'no')+'">'+(+pick===x.a?'✓ Right. ':'Not quite. ')+x.why+'</div>':'')+'</div>';
+  }).join('')+(done===QUIZ.length?'<p class="score">You got '+right+' of '+QUIZ.length+' right.'+(right<QUIZ.length?' Tap another answer to try again.':' Nice work.')+'</p>':'');
+}
+function quizPick(i,j){state['q'+i]=j;save();quizRender();}
+var _apply=applyChapterState;
+applyChapterState=function(s){_apply(s);quizRender();};
+quizRender();
 </script>
 </body>
 </html>
