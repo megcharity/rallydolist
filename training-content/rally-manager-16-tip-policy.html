@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rally · Tip Policy for Managers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#174854; --olive:#4e622c; --orange:#f89a1c; --cream:#fbf6ed;
+  --coral:#f58664; --sage:#cee4cf; --line:#8fa6ac; --paper:#fffdf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--navy);font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 64px}
+.topbar{display:flex;justify-content:space-between;align-items:baseline;font-family:"Gochi Hand",cursive;font-size:20px;letter-spacing:.14em;text-transform:uppercase;padding:22px 0 14px}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(40px,7vw,60px);line-height:.98}
+h2{font-size:clamp(28px,4.5vw,36px);line-height:1}
+h3{font-size:22px;line-height:1.1;margin-bottom:8px}
+h1 em,h2 em,h3 em{font-style:italic}
+p{margin:0}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.hand{font-family:"Gochi Hand",cursive;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.label{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.tag{display:inline-block;padding:3px 14px 1px;border-radius:999px;font-family:"Gochi Hand",cursive;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.t-sage{background:var(--sage)} .t-orange{background:var(--orange)} .t-coral{background:var(--coral)}
+.frame{border:2px solid var(--navy)}
+.sec{padding:28px 28px;border-top:2px solid var(--navy)}
+.sec:first-child{border-top:0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.sec-head p{margin-top:8px;max-width:620px}
+.hero{padding:30px 28px}
+.hero p{margin-top:16px;font-size:17px;text-wrap:pretty;max-width:640px}
+.standard{background:var(--sage);border-radius:4px;padding:16px 20px}
+.standard p{font-family:"Instrument Serif",serif;font-style:italic;font-size:22px;line-height:1.2;margin-top:4px}
+.duties{list-style:none;margin:0;padding:0;counter-reset:d}
+.duties li{counter-increment:d;display:grid;grid-template-columns:40px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.duties li:first-child{border-top:0;padding-top:0}
+.duties li::before{content:counter(d,decimal-leading-zero);font-family:"Instrument Serif",serif;font-size:24px;line-height:1}
+.duties b{display:block;font-weight:600}
+.duties p.d{font-size:14px;opacity:.8;margin-top:3px}
+.note{margin-top:20px;background:rgba(248,154,28,.16);border:1.5px solid var(--orange);border-radius:6px;padding:14px 18px}
+.note b{font-weight:600}
+.alert{margin-top:20px;padding:12px 16px;background:rgba(245,134,100,.18);border:1.5px solid var(--coral);border-radius:4px}
+.alert b{font-weight:600}
+.compare{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--navy);border-radius:4px;background:var(--paper)}
+.compare>div{padding:16px 20px}
+.compare>div+div{border-left:1.5px solid var(--navy)}
+.compare .label{display:block;margin-bottom:10px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+.checks label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:32px}
+.checks input{margin-top:1px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:22px;height:22px;border:2px solid var(--navy);border-radius:4px;background:var(--paper);cursor:pointer;display:inline-grid;place-content:center;margin:0;flex:none;vertical-align:middle}
+input[type=checkbox]::after{content:"";width:11px;height:6px;border-left:2.5px solid var(--cream);border-bottom:2.5px solid var(--cream);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+input[type=checkbox]:checked{background:var(--navy)}
+input[type=checkbox]:checked::after{opacity:1}
+input[type=checkbox]:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+@media (max-width:720px){
+  .sec{padding:22px 18px}
+  .compare{grid-template-columns:1fr}
+  .compare>div+div{border-left:0;border-top:1.5px solid var(--navy)}
+  .checks{grid-template-columns:1fr}
+}
+.pts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pt{border-radius:4px;padding:14px 10px;text-align:center;color:var(--cream)}
+.pt b{display:block;font-size:13px;font-weight:600}
+.pt span{display:block;font-family:"Instrument Serif",serif;font-size:36px;line-height:1.05}
+.pt small{font-size:12px;opacity:.85}
+.pt.dark{color:var(--navy)}
+.c1{background:var(--navy)} .c2{background:var(--olive)} .c3{background:var(--orange)} .c4{background:var(--coral)} .c5{background:var(--sage)}
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px}
+.flow>li{display:grid;grid-template-columns:36px 1fr;gap:12px}
+.fs{width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--cream);display:grid;place-content:center;font-weight:600}
+.flow .d{font-size:14px;opacity:.85;margin-top:3px}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.w{border-radius:4px;padding:10px;color:var(--cream);font-size:13px;text-align:center}
+.w b{display:block;font-size:13px}
+.w span{display:block;font-family:"Instrument Serif",serif;font-size:28px;line-height:1.1}
+.w.dark{color:var(--navy)}
+.bar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.bar i{display:block;height:44px;border-radius:3px;position:relative}
+.bar i::after{content:"$10";position:absolute;inset:0;display:grid;place-content:center;font-style:normal;font-size:12px;font-weight:600;color:var(--cream)}
+.bar i.c3::after{color:var(--navy)}
+table.t{width:100%;border-collapse:collapse;background:var(--paper);border:1.5px solid var(--navy);border-radius:4px;font-size:15px}
+table.t th,table.t td{padding:9px 14px;text-align:left;border-top:1px solid var(--line)}
+table.t th{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;border-top:0}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr.total td{font-weight:600;border-top:1.5px solid var(--navy)}
+@media (max-width:720px){.w span{font-size:20px} .w{padding:8px 4px;font-size:12px} .bar{gap:2px} .bar i{height:38px} .bar i::after{font-size:10px} .pts{grid-template-columns:repeat(2,minmax(0,1fr))} table.t{font-size:14px} table.t th,table.t td{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><span>Manager Training</span><span>Rally</span></div>
+  <div class="frame">
+    <div class="hero">
+      <div class="hand">Manager Chapter 16 · Tip Policy</div>
+      <h1 style="margin-top:12px">One team, <em>one tip pool</em></h1>
+      <p>Every tip from the shift goes into one shared pool. Everyone who works shares it, based on <b>how many hours they worked</b> and <b>their role's points</b>. That's the whole idea. This chapter shows you how it works so you can explain it to your team.</p>
+    </div>
+
+    <div class="sec">
+      <div class="standard"><span class="label">The standard</span><p>If you're clocked in and sharing the pool, you're helping grow it: taking care of guests, selling, and helping your teammates.</p></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>1 · What goes <em>in</em></h2><p>All of it, every shift.</p></div></div>
+      <ul><li><b>Cash tips</b></li><li><b>Card tips</b>: a 2.5% card processing fee comes out first, then the rest goes in</li><li><b>Event gratuity and service charges</b></li></ul>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>2 · Points <em>per hour</em></h2><p>Each hour you work earns points. Your share of the pool depends on how many points you earned.</p></div></div>
+      <div class="pts">
+        <div class="pt c1"><b>Captain</b><span>1.0</span><small>per hour</small></div>
+        <div class="pt c2"><b>Bartender</b><span>1.0</span><small>per hour</small></div>
+        <div class="pt c3 dark"><b>Swarmer</b><span>0.6</span><small>per hour</small></div>
+        <div class="pt c4 dark"><b>Team Lead</b><span>0.8</span><small>per hour</small></div>
+        <div class="pt c5 dark"><b>Pickle Champ</b><span>0.8</span><small>per hour</small></div>
+      </div>
+      <div class="note"><b>Event hours earn 20% more points.</b> Hours worked during a scheduled event count as 1.2 for Captains and Bartenders and 0.72 for Swarmers. Events are busier, so those hours are worth more.</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>3 · Follow <em>$100</em></h2><p>Here's what happens to $100 in the pool on one shift.</p></div></div>
+      <ol class="flow">
+        <li><span class="fs">A</span><div><b>Count everyone's points</b><p class="d">Hours worked × their role's points.</p>
+          <div class="who">
+            <div class="w c1"><b>Captain</b>4 hrs × 1.0<span>4 points</span></div>
+            <div class="w c2"><b>Bartender</b>3 hrs × 1.0<span>3 points</span></div>
+            <div class="w c3 dark"><b>Swarmer</b>5 hrs × 0.6<span>3 points</span></div>
+          </div>
+          <p class="d" style="margin-top:8px">4 + 3 + 3 = <b>10 points</b> for the shift.</p></div></li>
+        <li><span class="fs">B</span><div><b>Work out what one point is worth</b><p class="d">$100 ÷ 10 points = <b>$10 a point</b>. Each block below is one point.</p>
+          <div class="bar" aria-label="10 blocks: 4 Captain, 3 Bartender, 3 Swarmer, each worth $10">
+            <i class="c1"></i><i class="c1"></i><i class="c1"></i><i class="c1"></i><i class="c2"></i><i class="c2"></i><i class="c2"></i><i class="c3"></i><i class="c3"></i><i class="c3"></i>
+          </div></div></li>
+        <li><span class="fs">C</span><div><b>Pay everyone their points</b><p class="d">Points × $10.</p>
+          <div class="who">
+            <div class="w c1"><b>Captain</b>4 × $10<span>$40</span></div>
+            <div class="w c2"><b>Bartender</b>3 × $10<span>$30</span></div>
+            <div class="w c3 dark"><b>Swarmer</b>3 × $10<span>$30</span></div>
+          </div>
+          <p class="d" style="margin-top:8px">$40 + $30 + $30 = <b>$100</b>. The whole pool always gets paid out.</p></div></li>
+      </ol>
+      <div class="note"><b>Notice:</b> the Swarmer worked the most hours but got the same as the Bartender. That's because Swarmer hours earn 0.6 points instead of 1.0.</div>
+      <div class="note"><b>Card tips:</b> the 2.5% fee comes out before tips go into the pool. $100 in card tips puts $97.50 in the pool.</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>4 · Base <em>hourly pay</em></h2><p>This is on top of tips.</p></div></div>
+      <table class="t">
+        <tr><th>Role</th><th class="n">Regular hours</th><th class="n">Event hours</th></tr>
+        <tr><td>Captain</td><td class="n">$5.00</td><td class="n">$2.13</td></tr>
+        <tr><td>Bartender</td><td class="n">$5.00</td><td class="n">$2.13</td></tr>
+        <tr><td>Swarmer</td><td class="n">$7.25</td><td class="n">$7.25</td></tr>
+        <tr><td>Team Lead</td><td class="n">$12.00</td><td class="n">—</td></tr>
+        <tr><td>Pickle Champ</td><td class="n">$12.00</td><td class="n">—</td></tr>
+      </table>
+      <div class="note">Captains and Bartenders get a lower base rate during event hours because their event hours earn more tip points.</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>What this means <em>for you</em></h2><p>Your part as the manager on the floor.</p></div></div>
+      <ol class="duties">
+        <li><div><b>Team Leads and Pickle Champs replace a Captain, not add to one</b><p class="d">When one is on the schedule, there's one less Captain. That way we aren't adding another person to split the same pool.</p></div></li>
+        <li><div><b>Everyone in the pool serves</b><p class="d">Pickle Champs take orders and serve the players in their programs. Team Leads still take orders and serve, just less, because they're also leading the shift.</p></div></li>
+        <li><div><b>Coach anyone who isn't pulling their weight</b><p class="d">The team is sharing tips with each other. They need to trust that everyone is helping. If someone isn't, coach them on it during the shift.</p></div></li>
+        <li><div><b>Explain it simply</b><p class="d">"All tips go in one pool. You get a share based on your hours and your role's points." Tips still go up and down with how busy we are, who's working and how many hours.</p></div></li>
+      </ol>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><h2>What your <em>team sees</em></h2><p>This is the graphic the team got with the policy letter. If someone has a question, this is a good place to start.</p></div></div>
+      <img src="img/tip-pool-infographic.jpg" alt="Rally shared tip pool graphic: every tip goes in, points per hour by role, event hours, and base hourly rates" style="display:block;width:100%;max-width:620px;margin:0 auto;border:1.5px solid var(--navy);border-radius:4px">
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div><span class="tag t-sage">Before you call it handled</span></div></div>
+      <div class="checks" id="outcomes"></div>
+    </div>
+  </div>
+</div>
+<script>
+var OUTCOMES=["I can explain the tip pool in one sentence.", "I know the points per hour for every role, including event hours.", "I can walk someone through what happens to $100: count the points, work out one point, pay it out.", "I know a Team Lead or Pickle Champ replaces a Captain on the schedule.", "I coach anyone in the pool who isn't helping the team."];
+var KEYNAME="rally-mgr-tip-policy-v1";
+function el(tag,attrs,html){var e=document.createElement(tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e;}
+var oc=document.getElementById('outcomes');
+OUTCOMES.forEach(function(s,i){var l=el('label');l.appendChild(el('input',{type:'checkbox','data-save':'oc'+i}));l.appendChild(el('span',{},s));oc.appendChild(l);});
+var state={};
+var embedded = window.parent !== window;
+if(!embedded){
+  try{state=JSON.parse(localStorage.getItem(KEYNAME)||'{}')||{};}catch(e){state={};}
+}
+function applyChapterState(s){
+  state=s||{};
+  document.querySelectorAll('[data-save]').forEach(function(n){
+    var k=n.getAttribute('data-save');
+    if(n.type==='checkbox') n.checked=!!state[k];
+    else n.value=state[k]||'';
+  });
+}
+function save(){
+  if(!embedded){
+    try{localStorage.setItem(KEYNAME,JSON.stringify(state));}catch(e){}
+  } else {
+    window.parent.postMessage({rallyChapterSave:true, chapterKey:'m16', data:state}, window.location.origin);
+  }
+}
+document.querySelectorAll('[data-save]').forEach(function(n){
+  var k=n.getAttribute('data-save');
+  n.checked=!!state[k];
+  n.addEventListener('change',function(){state[k]=n.checked;save();});
+});
+if(embedded){
+  window.addEventListener('message', function(e){
+    if(e.origin !== window.location.origin || !e.data) return;
+    if(e.data.rallyChapterInit) applyChapterState(e.data.data || {});
+  });
+  window.parent.postMessage({rallyChapterReady:true, chapterKey:'m16'}, window.location.origin);
+}
+</script>
+</body>
+</html>
