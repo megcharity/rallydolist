@@ -241,6 +241,83 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 /* ── TASK DETAIL MODAL ── */
 .modal-ov{position:fixed;inset:0;background:rgba(23,72,84,.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
 .modal-box{background:#fff;border-radius:10px;padding:22px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(23,72,84,.25);}
+/* ── Manager Task Board ── */
+.tb-empty{text-align:center;padding:60px 20px;color:rgba(23,72,84,.5);line-height:1.6}
+.tb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tb-seg{display:inline-flex;background:#fff;border:1.5px solid rgba(23,72,84,.14);border-radius:999px;padding:2px}
+.tb-seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--teal);padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tb-seg button.on{background:var(--teal);color:#fff}
+.tb-views{margin-left:auto}
+.tb-sel{font:inherit;font-size:13px;padding:6px 10px;border:1.5px solid rgba(23,72,84,.14);border-radius:8px;background:#fff;color:var(--teal)}
+.tb-note{font-size:12px;color:rgba(23,72,84,.55)}
+.tb-link{font:inherit;font-size:12px;font-weight:600;border:0;background:none;color:var(--teal-mid);text-decoration:underline;cursor:pointer;padding:0}
+.tb-board{display:grid;grid-template-columns:repeat(3,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.tb-col{background:var(--cream-dark);border-radius:12px;padding:10px;min-height:160px;display:flex;flex-direction:column;gap:8px}
+.tb-col.drop{outline:2.5px dashed var(--teal-mid);outline-offset:-4px}
+.tb-col-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding:2px 4px}
+.tb-col-h span,.tb-sec-h span{background:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.tb-card{background:#fff;border:1.5px solid rgba(23,72,84,.12);border-radius:10px;padding:9px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(23,72,84,.06)}
+.tb-card:hover{border-color:var(--teal-mid)}.tb-card.dragging{opacity:.4}
+.tb-ct{display:flex;gap:8px;align-items:flex-start;font-weight:600;font-size:13.5px;line-height:1.3;color:var(--teal)}
+.tb-meta,.tb-rm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:rgba(23,72,84,.55);margin-top:6px}
+.tb-meta .tb-who{margin-left:auto}
+.tb-due{font-weight:600;padding:1px 7px;border-radius:6px;background:var(--cream)}
+.tb-due.over{background:#fde3db;color:#b8402a}.tb-due.soon{background:#fdebcc;color:#8c4a12}
+.tb-who{width:24px;height:24px;border-radius:50%;color:#fff;font-size:10.5px;font-weight:700;display:inline-grid;place-content:center;flex:none}
+.tb-struck{text-decoration:line-through;color:rgba(23,72,84,.45)}
+.tb-circle{flex:none;width:24px;height:24px;border-radius:50%;border:1.8px solid rgba(23,72,84,.35);background:#fff;color:transparent;font-size:12px;font-weight:700;cursor:pointer;display:grid;place-content:center;padding:0;font-family:inherit}
+.tb-circle.sm{width:20px;height:20px;font-size:10px;margin-top:1px}
+.tb-circle:hover{border-color:var(--olive);color:var(--olive)}.tb-circle.on{background:var(--olive);border-color:var(--olive);color:#fff}
+.tb-add{border:1.5px dashed rgba(23,72,84,.2);background:transparent;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;color:var(--teal)}
+.tb-add:focus{outline:none;border-style:solid;border-color:var(--teal-mid);background:#fff}
+.tb-sec{background:#fff;border:1.5px solid rgba(23,72,84,.12);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.tb-sec-h{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;background:var(--cream-dark);color:var(--teal)}
+.tb-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid rgba(23,72,84,.1)}
+.tb-row:hover{background:var(--cream)}
+.tb-rt{flex:1;min-width:0;font-weight:600;font-size:13.5px;color:var(--teal);cursor:pointer}
+.tb-row.is-done .tb-rt{text-decoration:line-through;color:rgba(23,72,84,.45)}
+.tb-rm{margin-top:0;flex:none}
+.tb-rw{display:flex;align-items:center;gap:6px;min-width:96px}.tb-rw .tb-who{width:22px;height:22px;font-size:10px}
+.tb-muted{opacity:.6}
+.tb-ladd{width:100%;border:0;border-top:1px solid rgba(23,72,84,.1);padding:10px 14px 10px 48px;font:inherit;font-size:13px;color:var(--teal);background:transparent}
+.tb-ladd:focus{outline:none;background:var(--cream)}
+.tb-cal-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tb-cal-h b{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--teal);min-width:170px}
+.tb-btn{font:inherit;font-size:13px;font-weight:600;border:1.5px solid rgba(23,72,84,.18);background:#fff;color:var(--teal);border-radius:999px;padding:6px 14px;cursor:pointer}
+.tb-btn.on,.tb-btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.tb-btn.danger{color:#b8402a}
+.tb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tb-dow{font-size:11px;font-weight:700;text-transform:uppercase;color:rgba(23,72,84,.5);padding:4px}
+.tb-day{background:#fff;border:1px solid rgba(23,72,84,.1);border-radius:8px;min-height:86px;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tb-day.other{opacity:.45}.tb-day.today{border:2px solid var(--teal)}
+.tb-dn{font-size:12px;font-weight:700;color:var(--teal)}
+.tb-ct-task,.tb-ct-ev{font-size:11px;font-weight:600;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-ct-task{background:var(--teal);color:#fff;cursor:pointer}.tb-ct-task.done{opacity:.5;text-decoration:line-through}
+.tb-ct-ev{background:#ece4d2;color:var(--teal)}
+.tb-modal{max-width:600px}
+.tb-title{display:block;width:100%;font:inherit;font-size:19px;font-weight:700;color:var(--teal);border:1.5px solid transparent;border-radius:8px;padding:6px 0;margin-top:10px}
+.tb-title:focus{outline:none;border-color:rgba(23,72,84,.2);padding:6px 8px}
+.tb-f{margin-top:14px}
+.tb-f>label,.tb-two label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(23,72,84,.5);margin-bottom:5px}
+.tb-f select,.tb-f input[type=date],.tb-f textarea,.tb-in{width:100%;font:inherit;font-size:14px;color:var(--teal);padding:8px 10px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;background:#fff;box-sizing:border-box}
+.tb-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tb-moves{display:flex;flex-wrap:wrap;gap:6px}
+.tb-bar2{height:6px;background:var(--cream-dark);border-radius:999px;overflow:hidden;margin:2px 0 6px}.tb-bar2 i{display:block;height:100%;background:var(--olive)}
+.tb-ck{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(23,72,84,.08);font-size:14px;color:var(--teal)}
+.tb-ck input{width:18px;height:18px;accent-color:var(--teal);flex:none}
+.tb-x{margin-left:auto;border:0;background:none;color:rgba(23,72,84,.4);cursor:pointer;font-size:17px}
+.tb-in{margin-top:6px}
+.tb-cm{background:var(--cream);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13.5px;color:var(--teal)}.tb-cm small{color:rgba(23,72,84,.5)}
+.tb-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px}
+.tb-rt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(23,72,84,.08);font-weight:600;color:var(--teal)}
+.tb-rt-row select{font:inherit;font-size:13px;padding:5px 8px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;max-width:60%}
+@media (max-width:720px){
+  .tb-board{grid-template-columns:repeat(3,82vw)}
+  .tb-views{margin-left:0}
+  .tb-two{grid-template-columns:1fr}
+  .tb-day{min-height:58px;padding:3px}.tb-ct-task,.tb-ct-ev{font-size:9.5px;padding:1px 3px}
+  .tb-rm span:not(.tb-rw):not(.tb-due){display:none}.tb-rw span{display:none}.tb-rw{min-width:0}
+}
 .modal-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
 .modal-title{font-size:16px;font-weight:700;color:var(--teal);flex:1;padding-right:12px;line-height:1.4;}
 .modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:rgba(23,72,84,.4);line-height:1;}
@@ -713,6 +790,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .inv-table td{padding:8px 12px;font-size:13px;vertical-align:middle;}
 .inv-table td.num{text-align:right;}
 .inv-table .inv-pname{font-weight:700;color:var(--teal);}
+.inv-well-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--teal);color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;}
 .inv-table .inv-flagline{display:block;font-size:10.5px;color:#c0491f;font-weight:600;margin-top:1px;}
 .inv-count-input,.inv-order-input,.inv-units-input{width:62px;padding:5px 7px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;text-align:right;font-family:'DM Sans',sans-serif;}
 .inv-order-input{color:rgba(23,72,84,.55);}
@@ -960,6 +1038,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
     <div class="fg full" id="if-unit-case-row" style="display:none;"><label>How many in a case? <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 6 for a case of 6 cartons; lets you count full cases plus loose)</span></label><input id="if-unit-case-size" type="number" min="1" step="1" placeholder="e.g. 6"/></div>
     <div class="fg full" id="if-reorder-row"><label>Reorder at <span style="font-weight:400;color:rgba(23,72,84,.4);">(order when the count is at or below this, in the same unit as par — leave blank for the default)</span></label><input id="if-reorder" type="number" min="0" step="any" oninput="invRpChipsSync()"/><div class="if-rp-chips" id="if-rp-chips"></div></div>
     <div class="fg full if-bar-only"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-batched" style="width:16px;height:16px;"/> Batched item</label></div>
+    <div class="fg full if-bar-only" id="if-well-row"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-well" style="width:16px;height:16px;"/> Well (house pour) <span style="font-weight:400;color:rgba(23,72,84,.4);">— listed first in its category with a Well tag</span></label></div>
     <div class="fg full if-bar-only"><label>Case Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 24 for a case of 24 cans/bottles)</span></label><input id="if-case-size" type="number" min="1" step="1" placeholder="e.g. 24" oninput="invCaseSizeChanged()"/></div>
     <div class="fg full if-bar-only"><label>Keg Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — set this if it's a draft keg)</span></label>
       <select id="if-keg-size" onchange="invCaseSizeChanged()">
@@ -1297,7 +1376,7 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
   <div id="mgr-tab-tasks" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
     <div style="display:flex;gap:0;padding:12px 16px 0;background:#fbf6ed;flex-shrink:0;">
       <button id="task-view-active-btn" class="task-view-btn active" onclick="switchTaskView('active')">Associate Tasks</button>
-      <button id="task-view-mgr-btn" class="task-view-btn" onclick="switchTaskView('manager')">Manager Tasks</button>
+      <button id="task-view-mgr-btn" class="task-view-btn" onclick="switchTaskView('manager')">Manager Board</button>
       <button id="task-view-done-btn" class="task-view-btn" onclick="switchTaskView('done')">Completed</button>
     </div>
     <div class="mgr-body" id="mgr-body"></div>
@@ -1515,7 +1594,7 @@ setInterval(async()=>{
     const active=document.querySelector('.screen.active');
     if(active?.id==='s-mgr'&&mgrTab==='tasks'){
       if(mgrTaskSubView==='active') renderMgr();
-      else if(mgrTaskSubView==='manager') renderMgrManagerTasks();
+      else if(mgrTaskSubView==='manager') tbPoll();
       else if(mgrTaskSubView==='done') renderMgrCompleted();
     }
   }catch(e){}
@@ -5134,9 +5213,9 @@ function switchTaskView(view) {
   document.getElementById('mgr-completed-body').style.display= view === 'done'    ? 'block' : 'none';
   // Update FAB to open correct task type
   const fab = document.getElementById('fab-add');
-  if(fab) fab.setAttribute('onclick', view === 'manager' ? 'openAddTask(true)' : 'openAddTask()');
+  if(fab) fab.setAttribute('onclick', view === 'manager' ? 'tbFabAdd()' : 'openAddTask()');
   if(view === 'active')  renderMgr();
-  else if(view === 'manager') renderMgrManagerTasks();
+  else if(view === 'manager') tbOpen();
   else renderMgrCompleted();
 }
 
@@ -9063,13 +9142,14 @@ function dateToYMD(d) {
 function calTaskEntriesForDay(dateStr) {
   if(typeof tasks === 'undefined' || !Array.isArray(tasks)) return [];
   return tasks
-    .filter(t => !t.done && t.deadline && t.assignedTo != null && dateToYMD(t.deadline) === dateStr)
+    .filter(t => !t.done && t.deadline && t.assignedTo != null && dateToYMD(t.deadline) === dateStr && !(tbReady && t.isManagerTask))
     .map(t => {
       const assignee = users.find(u => u.id === t.assignedTo);
       if(!assignee || assignee.role !== 'manager') return null;
       return { _type:'task', id: t.id, title: t.text, mgr_id: assignee.id, mgr_name: assignee.name, start_date: dateStr, end_date: dateStr };
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .concat(tbCalendarEntries(dateStr));
 }
 
 // Manager-assigned, undone tasks with a deadline anywhere in the real
@@ -9081,7 +9161,7 @@ function calTasksDueThisMonth() {
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
   return tasks
-    .filter(t => !t.done && t.deadline && t.assignedTo != null)
+    .filter(t => !t.done && t.deadline && t.assignedTo != null && !(tbReady && t.isManagerTask))
     .map(t => {
       const d = t.deadline instanceof Date ? t.deadline : new Date(t.deadline);
       if(isNaN(d) || d.getFullYear() !== y || d.getMonth() !== m) return null;
@@ -9090,6 +9170,7 @@ function calTasksDueThisMonth() {
       return { id: t.id, title: t.text, mgr_name: assignee.name, dateStr: dateToYMD(d) };
     })
     .filter(Boolean)
+    .concat(tbDueThisMonth())
     .sort((a,b) => a.dateStr.localeCompare(b.dateStr));
 }
 
@@ -9112,7 +9193,7 @@ function calShowMonthTasks() {
   overlay.innerHTML = `<div style="background:#fff;border-radius:14px;padding:22px;width:340px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);">
     <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;color:#174854;margin-bottom:14px;">Tasks Due This Month</div>
     ${due.map(t => `
-      <div style="padding:10px 12px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;margin-bottom:8px;cursor:pointer;" onclick="this.closest('[style*=fixed]').remove();openTaskModal(${t.id});">
+      <div style="padding:10px 12px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;margin-bottom:8px;cursor:pointer;" onclick="this.closest('[style*=fixed]').remove();calOpenTaskEntry('${t.id}');">
         <div style="font-weight:700;font-size:13px;color:#174854;">${calEsc(t.title)}</div>
         <div style="font-size:11px;color:rgba(23,72,84,.5);margin-top:2px;">Due ${fmtCalDate(t.dateStr)} · Assigned to ${calEsc(t.mgr_name)}</div>
       </div>`).join('')}
@@ -9370,14 +9451,14 @@ function calShowDayTasks(dateStr, ev) {
   if(ev) ev.stopPropagation();
   const dayTasks = calTaskEntriesForDay(dateStr);
   if(!dayTasks.length) return;
-  if(dayTasks.length === 1) { openTaskModal(dayTasks[0].id); return; }
+  if(dayTasks.length === 1) { calOpenTaskEntry(dayTasks[0].id); return; }
 
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `<div style="background:#fff;border-radius:14px;padding:22px;width:320px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);">
     <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;color:#174854;margin-bottom:14px;">Tasks Due — ${fmtCalDate(dateStr)}</div>
     ${dayTasks.map(t => `
-      <div style="padding:10px 12px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;margin-bottom:8px;cursor:pointer;" onclick="this.closest('[style*=fixed]').remove();openTaskModal(${t.id});">
+      <div style="padding:10px 12px;border:1.5px solid rgba(23,72,84,.15);border-radius:8px;margin-bottom:8px;cursor:pointer;" onclick="this.closest('[style*=fixed]').remove();calOpenTaskEntry('${t.id}');">
         <div style="font-weight:700;font-size:13px;color:#174854;">${calEsc(t.title)}</div>
         <div style="font-size:11px;color:rgba(23,72,84,.5);margin-top:2px;">Assigned to ${calEsc(t.mgr_name)}</div>
       </div>`).join('')}
@@ -9831,6 +9912,10 @@ const INV_KEG_SIZES = ['1/6 Barrel Keg', '1/2 Barrel Keg'];
 // Ingredient) isn't where it belongs on the physical shelf/count sheet.
 // Anything listed here always sorts after every other category instead.
 const INV_CATEGORIES_LAST = ['Juices, Garnishes'];
+// Liquor categories show in this order (by type of spirit); others follow A–Z.
+const INV_CATEGORIES_FIRST = ['Vodka', 'Gin', 'Tequila & Mezcal', 'Whiskey', 'Rum & Brandy', 'Liqueurs & Aperitifs'];
+const invHasWellColumn = () => invItems.some(i => Object.prototype.hasOwnProperty.call(i, 'is_well'));
+const invWellTag = it => it && it.is_well ? '<span class="inv-well-tag" title="House pour">Well</span>' : '';
 function invToggleSection(st) {
   invSectionsOn[st] = !invSectionsOn[st];
   invApplyFilters();
@@ -10249,6 +10334,8 @@ function renderInvBeverages() {
     const cats = {};
     stItems.forEach(it => { (cats[it.category || 'Uncategorized'] = cats[it.category || 'Uncategorized'] || []).push(it); });
     Object.keys(cats).sort((a, b) => {
+      const fa = INV_CATEGORIES_FIRST.indexOf(a), fb = INV_CATEGORIES_FIRST.indexOf(b);
+      if(fa >= 0 || fb >= 0) return (fa < 0 ? 99 : fa) - (fb < 0 ? 99 : fb);
       const la = INV_CATEGORIES_LAST.includes(a), lb = INV_CATEGORIES_LAST.includes(b);
       if(la && lb) return a.localeCompare(b);
       if(la) return 1;
@@ -10256,7 +10343,7 @@ function renderInvBeverages() {
       return a.localeCompare(b);
     }).forEach(cat => {
       rows += `<tr class="inv-cat-head" data-sub-tab="${st}"><td colspan="9">${calEsc(cat)}</td></tr>`;
-      cats[cat].sort((a,b) => a.name.localeCompare(b.name)).forEach(it => {
+      cats[cat].sort((a,b) => (!!b.is_well - !!a.is_well) || a.name.localeCompare(b.name)).forEach(it => {
         const flags = invFlagsFor(it);
         const cnt = invCountFor(it.id, invWeekEnding);
         const caseTracked = invIsCaseTracked(it);
@@ -10307,7 +10394,7 @@ function renderInvBeverages() {
           ? `<span class="inv-vendor-val" title="Click to change the vendor" onclick="openInvItemForm(${it.id})">${calEsc(it.vendor)}</span>`
           : `<span class="inv-vendor-val inv-vendor-unset" title="Click to set a vendor" onclick="openInvItemForm(${it.id})">+ Set vendor</span>`;
         rows += `<tr data-item-id="${it.id}" data-sub-tab="${st}" data-name="${calEsc(it.name).toLowerCase()}" data-needs-count="${needsCount}" data-flagged="${flags.length>0}" data-paused="${isPaused}"${isPaused ? ' class="inv-row-paused"' : ''}>
-          <td><span class="inv-pname">${calEsc(it.name)}</span>${pausedBadge}${flagsHtml}</td>
+          <td><span class="inv-pname">${calEsc(it.name)}</span>${invWellTag(it)}${pausedBadge}${flagsHtml}</td>
           <td><span class="inv-crit ${it.criticality}">${it.criticality}</span></td>
           <td>${vendorCell}</td>
           <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span>${kegTracked ? '' : `<div class="inv-reorder-note" title="Order when at or below this (${typeof it.reorder_at === 'number' ? 'set for this item' : 'default'}) — click to change" onclick="openInvItemForm(${it.id})">order at ≤ ${invReorderAt(it)}</div>`}</td>
@@ -10568,6 +10655,7 @@ function openInvItemForm(id) {
   document.getElementById('if-criticality').value = item ? item.criticality : 'Medium';
   document.getElementById('if-par').value = item ? item.par : 1;
   document.getElementById('if-batched').checked = !!(item && item.batched);
+  document.getElementById('if-well').checked = !!(item && item.is_well);
   const codeMatch = item && item.item_code && item.item_code.trim().match(/^x(\d+)$/);
   const kegSizeVal = (item && item.item_code && INV_KEG_SIZES.includes(item.item_code.trim())) ? item.item_code.trim() : '';
   document.getElementById('if-case-size').value = codeMatch ? codeMatch[1] : '';
@@ -10625,6 +10713,7 @@ function invFormSectionChanged() {
   document.getElementById('if-unit-row').style.display = unitSection ? '' : 'none';
   document.getElementById('if-unit-case-row').style.display = sectionVal === 'cafe' ? '' : 'none';
   document.querySelectorAll('#inv-item-form-modal .if-bar-only').forEach(el => { el.style.display = unitSection ? 'none' : ''; });
+  if(!invHasWellColumn()) document.getElementById('if-well-row').style.display = 'none';
   invCaseSizeChanged();
 }
 function closeInvItemForm(ev) { if(ev && ev.target.id !== 'inv-item-form-modal') return; document.getElementById('inv-item-form-modal').style.display = 'none'; }
@@ -10649,6 +10738,7 @@ async function saveInvItem() {
       : caseSize ? `x${parseInt(caseSize,10)}` : (kegSize || itemCode || null),
     vendor: document.getElementById('if-vendor').value.trim() || null,
   };
+  if(invHasWellColumn()) payload.is_well = unitSection ? false : document.getElementById('if-well').checked;
   if(invHasReorderColumn()) {
     const r = document.getElementById('if-reorder').value.trim();
     payload.reorder_at = r === '' || isNaN(parseFloat(r)) ? null : Math.max(0, parseFloat(r));
@@ -10776,7 +10866,7 @@ function openInvReviewModal(subTab) {
       : `<span class="inv-delta flat">— no change</span>`;
     const flagsHtml = flags.map(f => `<span class="inv-flagline">⚑ ${f}</span>`).join('');
     return `<div class="ann-card" data-item-id="${it.id}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <div><div class="inv-pname">${calEsc(it.name)}</div>${flagsHtml}</div>
+      <div><div class="inv-pname">${calEsc(it.name)}${invWellTag(it)}</div>${flagsHtml}</div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
         <span style="font-size:12px;color:rgba(23,72,84,.5);">Current: ${it.par}</span>
         ${deltaHtml}
@@ -11114,7 +11204,377 @@ async function approveInvReview() {
   }
 }
 
+// ─── MANAGER TASK BOARD ──────────────────────────────────────────────────────
+// Operations → Tasks → Manager Board. Tasks live in rally_tasks (one row each),
+// comments in rally_task_comments, who-reports-to-whom in rally_task_settings.
+// Views: Board (drag between columns), List, Calendar. Team Board shows public
+// tasks; My Board shows one person's tasks plus their private items (a boss can
+// open the boards of people who report to them). Due dates also show on the
+// main Team Calendar. Finishing a task gives the assignee its points, the same
+// way the old manager tasks did.
+const TB_COLS = [['todo', 'To Do'], ['doing', 'In Progress'], ['done', 'Done']];
+const TB_DONE_DAYS = 21; // Done shows the last three weeks
+let tbTasks = [], tbReportsTo = {}, tbReady = null; // null = not loaded yet, false = tables not set up
+let tbView = 'board', tbScope = 'team', tbWho = '', tbBoardOf = null, tbOpenId = null;
+let tbComments = {}, tbCalMonth = new Date(), tbDragging = false, tbSaving = 0, tbLastJson = '';
+tbCalMonth.setDate(1);
+
+const tbMe = () => currentManagerName();
+const tbManagers = () => [...new Set(users.filter(u => ['manager', 'owner', 'director'].includes(u.role)).map(u => u.name))].sort((a, b) => a.localeCompare(b));
+const tbCanSee = (viewer, person) => !!person && (viewer === person || tbReportsTo[person] === viewer);
+const tbVisibleTo = (t, viewer) => !t.is_private || tbCanSee(viewer, t.owner) || tbCanSee(viewer, t.assignee);
+const tbReportsOf = person => Object.keys(tbReportsTo).filter(p => tbReportsTo[p] === person).sort();
+const tbYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const tbInitials = n => (n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const tbAvatar = name => { const i = (name.charCodeAt(0) || 0) % AVATAR_COLORS.length; return `<span class="tb-who" style="background:${AVATAR_TEXT[i]}" title="${calEsc(name)}">${tbInitials(name)}</span>`; };
+
+function tbRecentDone(t) {
+  if (t.status !== 'done') return true;
+  const at = t.completed_at ? new Date(t.completed_at).getTime() : 0;
+  return at >= Date.now() - TB_DONE_DAYS * 864e5;
+}
+function tbVisible() {
+  const me = tbMe();
+  if (tbScope === 'mine') {
+    const p = tbBoardOf && tbCanSee(me, tbBoardOf) ? tbBoardOf : me;
+    return tbTasks.filter(t => tbVisibleTo(t, me) && (t.assignee === p || (t.is_private && t.owner === p)));
+  }
+  return tbTasks.filter(t => !t.is_private && (!tbWho || t.assignee === tbWho));
+}
+function tbSorted(list) {
+  return list.slice().sort((a, b) => a.status === 'done' && b.status === 'done'
+    ? String(b.completed_at || '').localeCompare(String(a.completed_at || ''))
+    : (a.due_date || '9999').localeCompare(b.due_date || '9999') || a.position - b.position || a.id - b.id);
+}
+function tbDue(t) {
+  if (!t.due_date) return null;
+  const today = new Date(getTodayStr() + 'T12:00:00'), d = new Date(t.due_date + 'T12:00:00');
+  const days = Math.round((d - today) / 864e5);
+  const txt = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return { txt, cls: t.status === 'done' ? '' : days < 0 ? 'over' : days <= 2 ? 'soon' : '' };
+}
+
+// ── data ──
+async function tbLoad() {
+  try {
+    const [tRes, sRes] = await Promise.all([
+      fetch(`${CAL_SUPA}/rest/v1/rally_tasks?select=*&order=id.asc`, { headers: CAL_HDRS() }),
+      fetch(`${CAL_SUPA}/rest/v1/rally_task_settings?key=eq.reports_to&select=value`, { headers: CAL_HDRS() }),
+    ]);
+    if (!tRes.ok) {
+      const body = await tRes.text().catch(() => '');
+      if (tRes.status === 404 || /42P01|does not exist|schema cache/.test(body)) tbReady = false;
+      else console.warn('Task board load failed', tRes.status, body);
+      return false;
+    }
+    const rows = await tRes.json();
+    const json = JSON.stringify(rows);
+    const changed = json !== tbLastJson;
+    tbTasks = rows; tbLastJson = json; tbReady = true;
+    if (sRes.ok) { const s = await sRes.json(); tbReportsTo = (s[0] && s[0].value) || {}; }
+    return changed;
+  } catch (e) { console.warn('Task board load failed', e); return false; }
+}
+async function tbRequest(path, method, body) {
+  tbSaving++;
+  try {
+    const res = await fetch(`${CAL_SUPA}/rest/v1/${path}`, { method, headers: { ...CAL_HDRS(), Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+    if (!res.ok) { console.warn('Task board save failed', res.status, await res.text().catch(() => '')); showToast('⚠ Not saved — check connection'); return null; }
+    const text = await res.text();
+    return text ? JSON.parse(text) : [];
+  } catch (e) { console.warn('Task board save failed', e); showToast('⚠ Not saved — check connection'); return null; }
+  finally { tbSaving--; }
+}
+async function tbPatch(id, fields) {
+  const t = tbTasks.find(x => x.id === id);
+  if (t) Object.assign(t, fields);
+  const rows = await tbRequest(`rally_tasks?id=eq.${id}`, 'PATCH', { ...fields, updated_at: new Date().toISOString() });
+  if (rows && rows[0] && t) Object.assign(t, rows[0]);
+  tbLastJson = '';
+  return !!rows;
+}
+async function tbCreate(title, status) {
+  const me = tbMe(), mine = tbScope === 'mine';
+  const person = mine ? (tbBoardOf && tbCanSee(me, tbBoardOf) ? tbBoardOf : me) : (tbWho || null);
+  const col = tbTasks.filter(t => t.status === status);
+  const rows = await tbRequest('rally_tasks', 'POST', {
+    title, status, assignee: person, owner: mine ? person : me, is_private: mine, created_by: me,
+    position: col.length ? Math.max(...col.map(t => t.position)) + 1 : 0,
+    ...(status === 'done' ? { completed_at: new Date().toISOString(), completed_by: me } : {}),
+  });
+  if (!rows || !rows[0]) return null;
+  tbTasks.push(rows[0]); tbLastJson = '';
+  return rows[0];
+}
+
+// Points work like the old manager tasks: the assignee gets them once, when it's finished.
+function tbAwardPoints(t, give) {
+  const name = give ? t.assignee : t.points_awarded_to;
+  const u = name && users.find(x => x.name === name);
+  if (!u || !(t.points > 0)) return null;
+  const sign = give ? 1 : -1;
+  u.effortPts = Math.max(0, (u.effortPts || 0) + sign * t.points);
+  u.weeklyEffort = Math.max(0, (u.weeklyEffort || 0) + sign * t.points);
+  if (give) compLog.unshift({ text: t.title, who: u.name, ePts: t.points, dPts: 0, time: new Date() });
+  saveData();
+  return u;
+}
+async function tbSetStatus(id, status) {
+  const t = tbTasks.find(x => x.id === id);
+  if (!t || t.status === status) return;
+  const fields = { status };
+  if (status === 'done') {
+    Object.assign(fields, { completed_at: new Date().toISOString(), completed_by: tbMe() });
+    const col = tbTasks.filter(x => x.status === 'done');
+    fields.position = col.length ? Math.max(...col.map(x => x.position)) + 1 : 0;
+    if (!t.points_awarded_to && t.assignee && t.points > 0) {
+      const u = tbAwardPoints(t, true);
+      if (u) fields.points_awarded_to = u.name;
+      showToast(u ? `✅ Done · +${t.points}pts for ${u.name.split(' ')[0]}` : 'Task complete ✅');
+    } else showToast('Task complete ✅');
+  } else {
+    if (t.status === 'done') {
+      Object.assign(fields, { completed_at: null, completed_by: null });
+      if (t.points_awarded_to) { tbAwardPoints(t, false); fields.points_awarded_to = null; }
+    }
+    const col = tbTasks.filter(x => x.status === status && x.id !== id);
+    fields.position = col.length ? Math.max(...col.map(x => x.position)) + 1 : 0;
+  }
+  await tbPatch(id, fields);
+  tbRender();
+  if (tbOpenId === id) tbOpenTask(id);
+  tbRefreshCalendar();
+}
+const tbToggleDone = id => { const t = tbTasks.find(x => x.id === id); if (t) tbSetStatus(id, t.status === 'done' ? 'todo' : 'done'); };
+
+// ── rendering ──
+function tbOpen() {
+  const body = document.getElementById('mgr-manager-body');
+  if (!body) return;
+  if (tbReady === null) {
+    body.innerHTML = '<div class="tb-empty">Loading the task board…</div>';
+    tbLoad().then(() => tbRender());
+    return;
+  }
+  tbRender();
+}
+function tbRender() {
+  const body = document.getElementById('mgr-manager-body');
+  if (!body || body.style.display === 'none') return;
+  if (tbReady === false) {
+    body.innerHTML = '<div class="tb-empty"><div style="font-size:30px">🗂</div><b>The task board isn\'t set up yet.</b><br>A one-time database step is needed (migration 0028).</div>';
+    return;
+  }
+  const me = tbMe(), reports = tbReportsOf(me);
+  if (tbBoardOf && !tbCanSee(me, tbBoardOf)) tbBoardOf = null;
+  const scopeBar = `<div class="tb-bar">
+    <div class="tb-seg"><button class="${tbScope === 'team' ? 'on' : ''}" onclick="tbScope='team';tbRender()">👥 Team Board</button><button class="${tbScope === 'mine' ? 'on' : ''}" onclick="tbScope='mine';tbRender()">🙋 My Board</button></div>
+    ${tbScope === 'team'
+      ? `<select class="tb-sel" onchange="tbWho=this.value;tbRender()"><option value="">Everyone's tasks</option>${tbManagers().map(m => `<option value="${calEsc(m)}" ${tbWho === m ? 'selected' : ''}>${calEsc(m)}'s tasks</option>`).join('')}</select>`
+      : (reports.length ? `<select class="tb-sel" onchange="tbBoardOf=this.value||null;tbRender()">${[me, ...reports].map(p => `<option value="${p === me ? '' : calEsc(p)}" ${(tbBoardOf || me) === p ? 'selected' : ''}>${p === me ? 'My board' : calEsc(p) + "'s board"}</option>`).join('')}</select>` : '')}
+    ${tbScope === 'mine' ? `<span class="tb-note">🔒 = private (not on the Team Board)</span><button class="tb-link" onclick="tbOpenReportsTo()">⚙ Who reports to whom</button>` : ''}
+    <div class="tb-seg tb-views"><button class="${tbView === 'board' ? 'on' : ''}" onclick="tbView='board';tbRender()">▦ Board</button><button class="${tbView === 'list' ? 'on' : ''}" onclick="tbView='list';tbRender()">☰ List</button><button class="${tbView === 'cal' ? 'on' : ''}" onclick="tbView='cal';tbRender()">📅 Calendar</button></div>
+  </div>`;
+  body.innerHTML = scopeBar + `<div id="tb-view">${tbView === 'board' ? tbBoardHtml() : tbView === 'list' ? tbListHtml() : tbCalHtml()}</div>`;
+  if (tbView === 'board') tbWireDrag();
+}
+function tbMeta(t) {
+  const d = tbDue(t), ck = (t.checklist || []).length ? `☑ ${(t.checklist || []).filter(c => c.done).length}/${t.checklist.length}` : '';
+  const nc = tbComments[t.id] ? tbComments[t.id].length : 0;
+  return `${d ? `<span class="tb-due ${d.cls}">📅 ${d.txt}</span>` : ''}${ck ? `<span>${ck}</span>` : ''}${nc ? `<span>💬 ${nc}</span>` : ''}`;
+}
+function tbBoardHtml() {
+  const v = tbVisible().filter(tbRecentDone);
+  return `<div class="tb-board">${TB_COLS.map(([k, n]) => {
+    const list = tbSorted(v.filter(t => t.status === k));
+    return `<div class="tb-col" data-col="${k}"><div class="tb-col-h">${n}<span>${list.length}</span></div>
+      ${list.map(t => `<div class="tb-card" draggable="true" data-id="${t.id}" onclick="tbOpenTask(${t.id})">
+        <div class="tb-ct"><button class="tb-circle sm ${t.status === 'done' ? 'on' : ''}" title="${t.status === 'done' ? 'Mark not done' : 'Mark done'}" onclick="event.stopPropagation();tbToggleDone(${t.id})">✓</button><span class="${t.status === 'done' ? 'tb-struck' : ''}">${t.is_private ? '🔒 ' : ''}${calEsc(t.title)}</span></div>
+        <div class="tb-meta">${tbMeta(t)}${t.assignee ? tbAvatar(t.assignee) : ''}</div></div>`).join('')}
+      ${k !== 'done' ? `<input class="tb-add" placeholder="+ Add a task" onkeydown="tbQuickAdd(event,this,'${k}')">` : ''}</div>`;
+  }).join('')}</div>`;
+}
+function tbListHtml() {
+  const v = tbVisible().filter(tbRecentDone);
+  return TB_COLS.map(([k, n]) => {
+    const list = tbSorted(v.filter(t => t.status === k));
+    return `<div class="tb-sec"><div class="tb-sec-h">${n} <span>${list.length}</span></div>
+      ${list.map(t => `<div class="tb-row ${t.status === 'done' ? 'is-done' : ''}"><button class="tb-circle ${t.status === 'done' ? 'on' : ''}" title="${t.status === 'done' ? 'Mark not done' : 'Mark done'}" onclick="tbToggleDone(${t.id})">✓</button>
+        <div class="tb-rt" onclick="tbOpenTask(${t.id})">${t.is_private ? '🔒 ' : ''}${calEsc(t.title)}</div>
+        <div class="tb-rm">${tbMeta(t)}<span class="tb-rw">${t.assignee ? tbAvatar(t.assignee) + '<span>' + calEsc(t.assignee.split(' ')[0]) + '</span>' : '<span class="tb-muted">Unassigned</span>'}</span></div></div>`).join('')}
+      ${k !== 'done' ? `<input class="tb-ladd" placeholder="+ Add a task to ${n}" onkeydown="tbQuickAdd(event,this,'${k}')">` : ''}</div>`;
+  }).join('');
+}
+function tbCalHtml() {
+  const y = tbCalMonth.getFullYear(), m = tbCalMonth.getMonth(), first = new Date(y, m, 1), start = new Date(first);
+  start.setDate(1 - first.getDay());
+  const today = getTodayStr(), v = tbVisible();
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const ds = tbYmd(d);
+    const ts = tbSorted(v.filter(t => t.due_date === ds));
+    const evs = (calEvents || []).filter(e => ds >= e.start_date && ds <= (e.end_date || e.start_date));
+    cells += `<div class="tb-day ${d.getMonth() !== m ? 'other' : ''} ${ds === today ? 'today' : ''}"><div class="tb-dn">${d.getDate()}</div>
+      ${evs.map(e => `<div class="tb-ct-ev" title="Team Calendar: ${calEsc(e.title)}">${calEsc(e.title)}</div>`).join('')}
+      ${ts.map(t => `<div class="tb-ct-task ${t.status === 'done' ? 'done' : ''}" onclick="tbOpenTask(${t.id})" title="${calEsc(t.title)}${t.assignee ? ' · ' + calEsc(t.assignee) : ''}">${t.is_private ? '🔒' : '✓'} ${calEsc(t.title)}</div>`).join('')}</div>`;
+  }
+  return `<div class="tb-cal-h"><button class="tb-btn" onclick="tbCalMonth.setMonth(tbCalMonth.getMonth()-1);tbRender()">‹</button><b>${tbCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b><button class="tb-btn" onclick="tbCalMonth.setMonth(tbCalMonth.getMonth()+1);tbRender()">›</button></div>
+    <div class="tb-note" style="margin:0 0 8px">Tasks show on their due date. Beige items are Team Calendar events.</div>
+    <div class="tb-cal">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="tb-dow">${d}</div>`).join('')}${cells}</div>`;
+}
+function tbWireDrag() {
+  document.querySelectorAll('#tb-view .tb-card').forEach(c => {
+    c.addEventListener('dragstart', e => { tbDragging = true; e.dataTransfer.setData('text/plain', c.dataset.id); c.classList.add('dragging'); });
+    c.addEventListener('dragend', () => { tbDragging = false; c.classList.remove('dragging'); });
+  });
+  document.querySelectorAll('#tb-view .tb-col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drop'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drop'));
+    col.addEventListener('drop', e => { e.preventDefault(); col.classList.remove('drop'); tbDragging = false; tbSetStatus(Number(e.dataTransfer.getData('text/plain')), col.dataset.col); });
+  });
+}
+async function tbQuickAdd(e, input, status) {
+  if (e.key === 'Escape') { input.value = ''; input.blur(); return; }
+  if (e.key !== 'Enter' || !input.value.trim()) return;
+  const title = input.value.trim(); input.value = '';
+  const t = await tbCreate(title, status);
+  if (t) { tbRender(); tbRefreshCalendar(); }
+}
+// The "+ Add Task" button while the board is showing: jump to the To Do box.
+function tbFabAdd() {
+  if (tbView === 'cal') { tbView = 'list'; tbRender(); }
+  const box = document.querySelector('#tb-view .tb-add, #tb-view .tb-ladd');
+  if (box) { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); box.focus(); }
+}
+
+// ── task details ──
+function tbModalEl() {
+  let ov = document.getElementById('tb-modal');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'tb-modal'; ov.className = 'modal-ov'; ov.style.display = 'none';
+    ov.innerHTML = '<div class="modal-box tb-modal" id="tb-modal-box"></div>';
+    ov.addEventListener('click', e => { if (e.target === ov) tbCloseTask(); });
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
+async function tbLoadComments(id) {
+  try {
+    const res = await fetch(`${CAL_SUPA}/rest/v1/rally_task_comments?task_id=eq.${id}&select=*&order=created_at.asc`, { headers: CAL_HDRS() });
+    if (res.ok) tbComments[id] = await res.json();
+  } catch (e) { /* comments are optional */ }
+}
+function tbOpenTask(id) {
+  const t = tbTasks.find(x => x.id === id);
+  if (!t) return;
+  const firstOpen = tbOpenId !== id;
+  tbOpenId = id;
+  const ov = tbModalEl(), box = document.getElementById('tb-modal-box');
+  const me = tbMe(), ck = t.checklist || [], done = ck.filter(c => c.done).length;
+  const people = [...new Set([...tbManagers(), ...(t.assignee ? [t.assignee] : [])])];
+  const comments = tbComments[id] || [];
+  box.innerHTML = `
+    <button class="tb-btn ${t.status === 'done' ? 'primary' : ''}" onclick="tbToggleDone(${id})">${t.status === 'done' ? '✓ Completed' : '✓ Mark complete'}</button>
+    <input class="tb-title" value="${calEsc(t.title)}" onchange="tbPatch(${id},{title:this.value.trim()||'Untitled'}).then(tbRender)">
+    <div class="tb-f"><label>Column</label><div class="tb-moves">${TB_COLS.map(([k, n]) => `<button class="tb-btn ${t.status === k ? 'on' : ''}" onclick="tbSetStatus(${id},'${k}')">${n}</button>`).join('')}</div></div>
+    <div class="tb-f tb-two">
+      <div><label>Assigned to</label><select onchange="tbPatch(${id},{assignee:this.value||null}).then(()=>{tbRender();tbRefreshCalendar();})"><option value="">Nobody yet</option>${people.map(p => `<option value="${calEsc(p)}" ${t.assignee === p ? 'selected' : ''}>${calEsc(p)}</option>`).join('')}</select></div>
+      <div><label>Due date</label><input type="date" value="${t.due_date || ''}" onchange="tbPatch(${id},{due_date:this.value||null}).then(()=>{tbRender();tbRefreshCalendar();})"><div class="tb-note">Shows on the calendar.</div></div>
+    </div>
+    <div class="tb-f"><label>Visibility</label><div class="tb-moves">
+      <button class="tb-btn ${!t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},false)">👥 Public</button>
+      <button class="tb-btn ${t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},true)">🔒 Private</button></div>
+      <div class="tb-note">${t.is_private ? 'Private: stays off the Team Board.' : 'Public: shows on the Team Board.'}</div></div>
+    <div class="tb-f"><label>Details</label><textarea rows="3" placeholder="What needs to happen, links, who to talk to…" onchange="tbPatch(${id},{details:this.value})">${calEsc(t.details || '')}</textarea></div>
+    <div class="tb-f"><label>Checklist${ck.length ? ` · ${done}/${ck.length}` : ''}</label>
+      ${ck.length ? `<div class="tb-bar2"><i style="width:${Math.round(done / ck.length * 100)}%"></i></div>` : ''}
+      ${ck.map((c, i) => `<div class="tb-ck"><input type="checkbox" ${c.done ? 'checked' : ''} onchange="tbCheck(${id},${i},this.checked)"><span class="${c.done ? 'tb-struck' : ''}">${calEsc(c.text)}</span><button class="tb-x" title="Remove" onclick="tbCheckRemove(${id},${i})">×</button></div>`).join('')}
+      <input class="tb-in" placeholder="+ Add a step, then Enter" onkeydown="if(event.key==='Enter'&&this.value.trim()){tbCheckAdd(${id},this.value.trim())}"></div>
+    <div class="tb-f"><label>Comments</label>
+      ${comments.map(c => `<div class="tb-cm"><b>${calEsc(c.author)}</b> <small>${new Date(c.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small><div>${calEsc(c.body)}</div></div>`).join('') || '<div class="tb-note">No comments yet.</div>'}
+      <textarea rows="2" id="tb-newc" placeholder="Write a comment…"></textarea>
+      <button class="tb-btn" style="margin-top:6px" onclick="tbAddComment(${id})">Post comment</button></div>
+    <div class="tb-foot"><button class="tb-btn danger" onclick="tbDeleteTask(${id})">Delete</button><span class="tb-note">${t.created_by ? 'Added by ' + calEsc(t.created_by) : ''}</span><button class="tb-btn primary" onclick="tbCloseTask()">Done</button></div>`;
+  ov.style.display = 'flex';
+  if (firstOpen) tbLoadComments(id).then(() => { if (tbOpenId === id) { const keep = document.getElementById('tb-newc')?.value; tbOpenTask(id); if (keep) document.getElementById('tb-newc').value = keep; tbRender(); } });
+}
+async function tbSetPrivate(id, priv) {
+  const t = tbTasks.find(x => x.id === id);
+  if (!t) return;
+  await tbPatch(id, priv ? { is_private: true, owner: t.owner || t.assignee || tbMe() } : { is_private: false });
+  tbRender(); tbOpenTask(id); tbRefreshCalendar();
+}
+function tbCloseTask() { const ov = document.getElementById('tb-modal'); if (ov) ov.style.display = 'none'; tbOpenId = null; tbRender(); }
+async function tbCheck(id, i, done) { const t = tbTasks.find(x => x.id === id); const ck = (t.checklist || []).map(c => ({ ...c })); if (!ck[i]) return; ck[i].done = done; await tbPatch(id, { checklist: ck }); tbOpenTask(id); }
+async function tbCheckAdd(id, text) { const t = tbTasks.find(x => x.id === id); await tbPatch(id, { checklist: [...(t.checklist || []), { text, done: false }] }); tbOpenTask(id); setTimeout(() => document.querySelector('#tb-modal-box .tb-in')?.focus(), 0); }
+async function tbCheckRemove(id, i) { const t = tbTasks.find(x => x.id === id); const ck = (t.checklist || []).filter((_, j) => j !== i); await tbPatch(id, { checklist: ck }); tbOpenTask(id); }
+async function tbAddComment(id) {
+  const el = document.getElementById('tb-newc'), body = el && el.value.trim();
+  if (!body) return;
+  const rows = await tbRequest('rally_task_comments', 'POST', { task_id: id, author: tbMe(), body });
+  if (rows && rows[0]) { (tbComments[id] = tbComments[id] || []).push(rows[0]); tbOpenTask(id); }
+}
+async function tbDeleteTask(id) {
+  const t = tbTasks.find(x => x.id === id);
+  if (!t || !confirm(`Delete "${t.title}"? This can't be undone.`)) return;
+  if (await tbRequest(`rally_tasks?id=eq.${id}`, 'DELETE')) {
+    tbTasks = tbTasks.filter(x => x.id !== id); tbLastJson = '';
+    tbCloseTask(); tbRefreshCalendar(); showToast('Task deleted');
+  }
+}
+
+// ── who reports to whom ──
+function tbOpenReportsTo() {
+  const ov = tbModalEl(), box = document.getElementById('tb-modal-box'), mgrs = tbManagers();
+  tbOpenId = null;
+  box.innerHTML = `<div class="tb-title" style="border:0;padding:0">Who reports to whom</div>
+    <div class="tb-note" style="margin-bottom:10px">A manager can open the boards of the people who report to them, including private items.</div>
+    ${mgrs.map(p => `<div class="tb-rt-row"><span>${calEsc(p)}</span><select data-person="${calEsc(p)}"><option value="">Reports to nobody here</option>${mgrs.filter(b => b !== p).map(b => `<option value="${calEsc(b)}" ${tbReportsTo[p] === b ? 'selected' : ''}>Reports to ${calEsc(b)}</option>`).join('')}</select></div>`).join('')}
+    <div class="tb-foot"><button class="tb-btn" onclick="tbCloseTask()">Cancel</button><button class="tb-btn primary" onclick="tbSaveReportsTo()">Save</button></div>`;
+  ov.style.display = 'flex';
+}
+async function tbSaveReportsTo() {
+  const value = {};
+  document.querySelectorAll('#tb-modal-box select[data-person]').forEach(s => { if (s.value) value[s.dataset.person] = s.value; });
+  const res = await fetch(`${CAL_SUPA}/rest/v1/rally_task_settings?on_conflict=key`, {
+    method: 'POST', headers: { ...CAL_HDRS(), Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ key: 'reports_to', value, updated_at: new Date().toISOString() }),
+  }).catch(() => null);
+  if (!res || !res.ok) { showToast('⚠ Not saved — check connection'); return; }
+  tbReportsTo = value; tbCloseTask(); showToast('Saved ✓');
+}
+
+// ── Team Calendar + refresh ──
+// Board tasks due on a day, for the main Team Calendar's "Due" badges.
+function tbCalendarEntries(dateStr) {
+  if (!tbReady) return [];
+  const me = tbMe();
+  return tbTasks.filter(t => t.status !== 'done' && t.due_date === dateStr && tbVisibleTo(t, me))
+    .map(t => ({ _type: 'task', _board: t.id, id: 'b' + t.id, title: t.title, mgr_id: t.assignee || '—', mgr_name: t.assignee || 'Unassigned', start_date: dateStr, end_date: dateStr }));
+}
+function tbDueThisMonth() {
+  if (!tbReady) return [];
+  const me = tbMe(), ym = getTodayStr().slice(0, 7);
+  return tbTasks.filter(t => t.status !== 'done' && t.due_date && t.due_date.slice(0, 7) === ym && tbVisibleTo(t, me))
+    .map(t => ({ _board: t.id, id: 'b' + t.id, title: t.title, mgr_name: t.assignee || 'Unassigned', dateStr: t.due_date }));
+}
+function calOpenTaskEntry(id) {
+  const s = String(id);
+  if (s.startsWith('b')) tbOpenTask(Number(s.slice(1))); else openTaskModal(Number(s));
+}
+function tbRefreshCalendar() {
+  try { if (typeof renderCalGrid === 'function') renderCalGrid(); if (typeof renderMonthTaskAlert === 'function') renderMonthTaskAlert(); } catch (e) { /* calendar not on screen */ }
+}
+// Called by the 8-second refresh while the board is on screen.
+async function tbPoll() {
+  if (tbDragging || tbSaving || tbOpenId !== null || document.getElementById('tb-modal')?.style.display === 'flex') return;
+  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#mgr-manager-body') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+  if (typing) return;
+  if (await tbLoad()) { tbRender(); tbRefreshCalendar(); }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  tbLoad().then(tbRefreshCalendar);
   loadCalendarEvents();
   loadPto();
   loadBirthdays();
