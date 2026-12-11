@@ -11206,24 +11206,22 @@ async function approveInvReview() {
 
 // ─── MANAGER TASK BOARD ──────────────────────────────────────────────────────
 // Operations → Tasks → Manager Board. Tasks live in rally_tasks (one row each),
-// comments in rally_task_comments, who-reports-to-whom in rally_task_settings.
-// Views: Board (drag between columns), List, Calendar. Team Board shows public
-// tasks; My Board shows one person's tasks plus their private items (a boss can
-// open the boards of people who report to them). Due dates also show on the
+// comments in rally_task_comments. Views: Board (drag between columns), List,
+// Calendar. Team Board shows open tasks; My Board shows your tasks plus your own
+// private items, which only you (and whoever it's assigned to) can see. Due dates also show on the
 // main Team Calendar. Finishing a task gives the assignee its points, the same
 // way the old manager tasks did.
 const TB_COLS = [['todo', 'To Do'], ['doing', 'In Progress'], ['done', 'Done']];
 const TB_DONE_DAYS = 21; // Done shows the last three weeks
-let tbTasks = [], tbReportsTo = {}, tbReady = null; // null = not loaded yet, false = tables not set up
-let tbView = 'board', tbScope = 'team', tbWho = '', tbBoardOf = null, tbOpenId = null;
+let tbTasks = [], tbReady = null; // null = not loaded yet, false = tables not set up
+let tbView = 'board', tbScope = 'team', tbWho = '', tbOpenId = null;
 let tbComments = {}, tbCalMonth = new Date(), tbDragging = false, tbSaving = 0, tbLastJson = '';
 tbCalMonth.setDate(1);
 
 const tbMe = () => currentManagerName();
 const tbManagers = () => [...new Set(users.filter(u => ['manager', 'owner', 'director'].includes(u.role)).map(u => u.name))].sort((a, b) => a.localeCompare(b));
-const tbCanSee = (viewer, person) => !!person && (viewer === person || tbReportsTo[person] === viewer);
+const tbCanSee = (viewer, person) => !!person && viewer === person;
 const tbVisibleTo = (t, viewer) => !t.is_private || tbCanSee(viewer, t.owner) || tbCanSee(viewer, t.assignee);
-const tbReportsOf = person => Object.keys(tbReportsTo).filter(p => tbReportsTo[p] === person).sort();
 const tbYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const tbInitials = n => (n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const tbAvatar = name => { const i = (name.charCodeAt(0) || 0) % AVATAR_COLORS.length; return `<span class="tb-who" style="background:${AVATAR_TEXT[i]}" title="${calEsc(name)}">${tbInitials(name)}</span>`; };
@@ -11236,8 +11234,7 @@ function tbRecentDone(t) {
 function tbVisible() {
   const me = tbMe();
   if (tbScope === 'mine') {
-    const p = tbBoardOf && tbCanSee(me, tbBoardOf) ? tbBoardOf : me;
-    return tbTasks.filter(t => tbVisibleTo(t, me) && (t.assignee === p || (t.is_private && t.owner === p)));
+    return tbTasks.filter(t => tbVisibleTo(t, me) && (t.assignee === me || (t.is_private && t.owner === me)));
   }
   return tbTasks.filter(t => !t.is_private && (!tbWho || t.assignee === tbWho));
 }
@@ -11257,10 +11254,7 @@ function tbDue(t) {
 // ── data ──
 async function tbLoad() {
   try {
-    const [tRes, sRes] = await Promise.all([
-      fetch(`${CAL_SUPA}/rest/v1/rally_tasks?select=*&order=id.asc`, { headers: CAL_HDRS() }),
-      fetch(`${CAL_SUPA}/rest/v1/rally_task_settings?key=eq.reports_to&select=value`, { headers: CAL_HDRS() }),
-    ]);
+    const tRes = await fetch(`${CAL_SUPA}/rest/v1/rally_tasks?select=*&order=id.asc`, { headers: CAL_HDRS() });
     if (!tRes.ok) {
       const body = await tRes.text().catch(() => '');
       if (tRes.status === 404 || /42P01|does not exist|schema cache/.test(body)) tbReady = false;
@@ -11271,7 +11265,6 @@ async function tbLoad() {
     const json = JSON.stringify(rows);
     const changed = json !== tbLastJson;
     tbTasks = rows; tbLastJson = json; tbReady = true;
-    if (sRes.ok) { const s = await sRes.json(); tbReportsTo = (s[0] && s[0].value) || {}; }
     return changed;
   } catch (e) { console.warn('Task board load failed', e); return false; }
 }
@@ -11295,7 +11288,7 @@ async function tbPatch(id, fields) {
 }
 async function tbCreate(title, status) {
   const me = tbMe(), mine = tbScope === 'mine';
-  const person = mine ? (tbBoardOf && tbCanSee(me, tbBoardOf) ? tbBoardOf : me) : (tbWho || null);
+  const person = mine ? me : (tbWho || null);
   const col = tbTasks.filter(t => t.status === status);
   const rows = await tbRequest('rally_tasks', 'POST', {
     title, status, assignee: person, owner: mine ? person : me, is_private: mine, created_by: me,
@@ -11365,14 +11358,11 @@ function tbRender() {
     body.innerHTML = '<div class="tb-empty"><div style="font-size:30px">🗂</div><b>The task board isn\'t set up yet.</b><br>A one-time database step is needed (migration 0028).</div>';
     return;
   }
-  const me = tbMe(), reports = tbReportsOf(me);
-  if (tbBoardOf && !tbCanSee(me, tbBoardOf)) tbBoardOf = null;
   const scopeBar = `<div class="tb-bar">
     <div class="tb-seg"><button class="${tbScope === 'team' ? 'on' : ''}" onclick="tbScope='team';tbRender()">👥 Team Board</button><button class="${tbScope === 'mine' ? 'on' : ''}" onclick="tbScope='mine';tbRender()">🙋 My Board</button></div>
     ${tbScope === 'team'
       ? `<select class="tb-sel" onchange="tbWho=this.value;tbRender()"><option value="">Everyone's tasks</option>${tbManagers().map(m => `<option value="${calEsc(m)}" ${tbWho === m ? 'selected' : ''}>${calEsc(m)}'s tasks</option>`).join('')}</select>`
-      : (reports.length ? `<select class="tb-sel" onchange="tbBoardOf=this.value||null;tbRender()">${[me, ...reports].map(p => `<option value="${p === me ? '' : calEsc(p)}" ${(tbBoardOf || me) === p ? 'selected' : ''}>${p === me ? 'My board' : calEsc(p) + "'s board"}</option>`).join('')}</select>` : '')}
-    ${tbScope === 'mine' ? `<span class="tb-note">🔒 = private (not on the Team Board)</span><button class="tb-link" onclick="tbOpenReportsTo()">⚙ Who reports to whom</button>` : ''}
+      : `<span class="tb-note">Your tasks plus your own items. 🔒 = private: only you see it.</span>`}
     <div class="tb-seg tb-views"><button class="${tbView === 'board' ? 'on' : ''}" onclick="tbView='board';tbRender()">▦ Board</button><button class="${tbView === 'list' ? 'on' : ''}" onclick="tbView='list';tbRender()">☰ List</button><button class="${tbView === 'cal' ? 'on' : ''}" onclick="tbView='cal';tbRender()">📅 Calendar</button></div>
   </div>`;
   body.innerHTML = scopeBar + `<div id="tb-view">${tbView === 'board' ? tbBoardHtml() : tbView === 'list' ? tbListHtml() : tbCalHtml()}</div>`;
@@ -11482,9 +11472,9 @@ function tbOpenTask(id) {
       <div><label>Due date</label><input type="date" value="${t.due_date || ''}" onchange="tbPatch(${id},{due_date:this.value||null}).then(()=>{tbRender();tbRefreshCalendar();})"><div class="tb-note">Shows on the calendar.</div></div>
     </div>
     <div class="tb-f"><label>Visibility</label><div class="tb-moves">
-      <button class="tb-btn ${!t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},false)">👥 Public</button>
+      <button class="tb-btn ${!t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},false)">👥 Open</button>
       <button class="tb-btn ${t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},true)">🔒 Private</button></div>
-      <div class="tb-note">${t.is_private ? 'Private: stays off the Team Board.' : 'Public: shows on the Team Board.'}</div></div>
+      <div class="tb-note">${t.is_private ? 'Private: only ' + calEsc(t.owner || t.assignee || me) + (t.assignee && t.owner && t.assignee !== t.owner ? ' and ' + calEsc(t.assignee) : '') + ' can see it.' : 'Open: everyone sees it on the Team Board.'}</div></div>
     <div class="tb-f"><label>Details</label><textarea rows="3" placeholder="What needs to happen, links, who to talk to…" onchange="tbPatch(${id},{details:this.value})">${calEsc(t.details || '')}</textarea></div>
     <div class="tb-f"><label>Checklist${ck.length ? ` · ${done}/${ck.length}` : ''}</label>
       ${ck.length ? `<div class="tb-bar2"><i style="width:${Math.round(done / ck.length * 100)}%"></i></div>` : ''}
@@ -11521,27 +11511,6 @@ async function tbDeleteTask(id) {
     tbTasks = tbTasks.filter(x => x.id !== id); tbLastJson = '';
     tbCloseTask(); tbRefreshCalendar(); showToast('Task deleted');
   }
-}
-
-// ── who reports to whom ──
-function tbOpenReportsTo() {
-  const ov = tbModalEl(), box = document.getElementById('tb-modal-box'), mgrs = tbManagers();
-  tbOpenId = null;
-  box.innerHTML = `<div class="tb-title" style="border:0;padding:0">Who reports to whom</div>
-    <div class="tb-note" style="margin-bottom:10px">A manager can open the boards of the people who report to them, including private items.</div>
-    ${mgrs.map(p => `<div class="tb-rt-row"><span>${calEsc(p)}</span><select data-person="${calEsc(p)}"><option value="">Reports to nobody here</option>${mgrs.filter(b => b !== p).map(b => `<option value="${calEsc(b)}" ${tbReportsTo[p] === b ? 'selected' : ''}>Reports to ${calEsc(b)}</option>`).join('')}</select></div>`).join('')}
-    <div class="tb-foot"><button class="tb-btn" onclick="tbCloseTask()">Cancel</button><button class="tb-btn primary" onclick="tbSaveReportsTo()">Save</button></div>`;
-  ov.style.display = 'flex';
-}
-async function tbSaveReportsTo() {
-  const value = {};
-  document.querySelectorAll('#tb-modal-box select[data-person]').forEach(s => { if (s.value) value[s.dataset.person] = s.value; });
-  const res = await fetch(`${CAL_SUPA}/rest/v1/rally_task_settings?on_conflict=key`, {
-    method: 'POST', headers: { ...CAL_HDRS(), Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ key: 'reports_to', value, updated_at: new Date().toISOString() }),
-  }).catch(() => null);
-  if (!res || !res.ok) { showToast('⚠ Not saved — check connection'); return; }
-  tbReportsTo = value; tbCloseTask(); showToast('Saved ✓');
 }
 
 // ── Team Calendar + refresh ──
