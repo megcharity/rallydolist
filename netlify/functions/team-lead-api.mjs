@@ -1,13 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, recordChecklistSignOff, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
+import { previousDate, resolveReportDate } from '../lib/team-lead-dates.mjs';
 
 const SUPABASE_URL = 'https://dndnkvxefjgcufllkkpj.supabase.co';
 const FIELD_PATTERN = /^(am|pm)_(shift_start|shift_end|court_res|count_time|peak_times|prog_(events|activ|pickle|incidents|event_count|activ_count|pickle_count|incidents_count)|host_desk|cafe|captains|team_lead|swarmer|bar|staffing|coaching|comp_notes|eighty_food|eighty_bar|rm_issues|shift_notes|mgr_name|mgr_left|mgr_summary|mgr_callouts|covers|food_sales|bev_sales|pos_comps_amt|neg_comps_amt|neg_comp_notes|ev[1-6]_(name|rating|need_followup|well|improve|poc|followup)|ac[1-6]_(name|attendance|notes)|pk_[1-6]_(name|players|notes)|inc[1-5]_(name|phone|email|date|time|location|desc|injuries|injuries_desc|witnesses|witnesses_info|police|police_report|medical|medical_loc|notes))$/;
 
-const todayInCharlotte = () => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York',
-  year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(new Date());
 
 function isValidPassword(request) {
   const expected = process.env.RALLY_TEAM_LEAD_SHARED_PASSWORD;
@@ -42,8 +39,18 @@ async function supabaseFetch(path, { method = 'GET', body, serviceKey, prefer } 
   return text ? JSON.parse(text) : null;
 }
 
-async function loadToday(serviceKey) {
-  const date = todayInCharlotte();
+// True when that night's PM report was started but never submitted.
+async function unfinishedPm(date, serviceKey) {
+  const [entries, reports] = await Promise.all([
+    supabaseFetch(`/rest/v1/rally_team_lead_entries?report_date=eq.${date}&shift=eq.pm&select=submitted&limit=1`, { serviceKey }),
+    supabaseFetch(`/rest/v1/rally_shift_reports?date=eq.${date}&select=data&order=id.desc&limit=1`, { serviceKey }),
+  ]);
+  const entry = Array.isArray(entries) ? entries[0] : null;
+  const report = Array.isArray(reports) ? reports[0]?.data : null;
+  return !!entry && !entry.submitted && report?.pm_submitted !== true;
+}
+
+async function loadDay(serviceKey, { date, today, previous }) {
   const [lists, assignmentRows, entries, reportRows] = await Promise.all([
     loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey })),
     supabaseFetch(`/rest/v1/rally_team_lead_assignments?report_date=eq.${date}&select=email,name&limit=1`, { serviceKey }),
@@ -56,8 +63,12 @@ async function loadToday(serviceKey) {
   const pmEntry = entryRows.find(entry => entry.shift === 'pm') || null;
   const reportData = Array.isArray(reportRows) ? reportRows[0]?.data : null;
   const reportClosed = reportData?.pm_submitted === true || !!pmEntry?.submitted;
+  const lastNight = previous ? null : previousDate(date);
   return {
     date,
+    today,
+    viewing_previous: previous,
+    previous: lastNight ? { date: lastNight, unfinished: await unfinishedPm(lastNight, serviceKey) } : null,
     name: 'Team Lead',
     // Shared-code access: no manager assignment step, PM is always open.
     pm_assigned: true,
@@ -101,7 +112,7 @@ function cleanChecklist(checklist, items) {
 // someone did, we re-read and merge again, so one person's save never wipes out
 // another's entries.
 async function saveToday(body, serviceKey) {
-  const date = todayInCharlotte();
+  const { date } = resolveReportDate(body.date);
   const { shift, data: changedData, checklist: rawChecklist, submit = false } = body;
   validateEntry(shift, changedData, rawChecklist);
   if (typeof submit !== 'boolean') throw new Error('Invalid submit flag');
@@ -200,7 +211,7 @@ export default async function handler(request) {
   try {
     const body = await request.json();
     const result = body.action === 'load'
-      ? await loadToday(serviceKey)
+      ? await loadDay(serviceKey, resolveReportDate(body.date))
       : body.action === 'save'
         ? await saveToday(body, serviceKey)
         : null;

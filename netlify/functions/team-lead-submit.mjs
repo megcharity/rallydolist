@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, DEFAULT_OPENING, DEFAULT_CLOSING, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
+import { resolveReportDate, reportDateNow } from '../lib/team-lead-dates.mjs';
 
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_yuz9zab';
 const EMAILJS_TEMPLATE_ID = process.env.EMAILJS_SHIFT_REPORT_TEMPLATE_ID || 'template_0nxwpkt';
@@ -178,10 +179,7 @@ function reportHtml(data, date, lists = { opening: DEFAULT_OPENING, closing: DEF
     </main></body></html>`;
 }
 
-const todayInCharlotte = () => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York',
-  year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(new Date());
+const todayInCharlotte = () => reportDateNow();
 
 async function supabaseFetch(path, { method = 'GET', body, serviceKey } = {}) {
   if (!serviceKey) throw new Error('Supabase function service key is not configured');
@@ -222,7 +220,13 @@ async function submitSharedReport(request, headers) {
   if (!serviceKey || !EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
     return Response.json({ error: 'Submission service is not configured' }, { status: 503, headers });
   }
-  const date = todayInCharlotte();
+  let date;
+  try {
+    const body = await request.json().catch(() => ({}));
+    ({ date } = resolveReportDate(body?.date));
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 400, headers });
+  }
   let emailLockAcquired = false;
   let emailAccepted = false;
   try {

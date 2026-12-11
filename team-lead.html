@@ -33,6 +33,8 @@
     .checklist{display:grid;gap:8px}
     .check-item{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid var(--border);border-radius:8px;line-height:1.4}
     .check-item input{margin-top:2px;accent-color:var(--teal)}
+    .check-item.missing{border:2px solid var(--coral);background:#fff1ed}
+    .notice .linkbtn{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:8px;border:1.5px solid currentColor;background:#fff;color:inherit;font:inherit;font-weight:600;cursor:pointer}
     .program-toggle{display:flex;flex-wrap:wrap;gap:8px}
     .program-toggle button{padding:8px 11px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--teal)}
     .program-toggle button.active{background:#e8f1ed;border-color:#94b3a5}
@@ -99,8 +101,9 @@
       ['tl_secure_doors', 'Make sure all doors are locked'],
       ['tl_report_sent', 'Submit and email the completed shift report'],
     ];
-    const state = { date: '', name: 'Team Lead', pm_assigned: false, pm_assigned_name: '', report_closed: false, am_taken: false, am: null, pm: null };
+    const state = { date: '', today: '', previous: null, viewing_previous: false, name: 'Team Lead', pm_assigned: false, pm_assigned_name: '', report_closed: false, am_taken: false, am: null, pm: null };
     let activeShift = 'pm';
+    let viewDate = null; // set while finishing last night's unsubmitted report
     let saveTimer = null;
     let saveQueue = Promise.resolve();
     let dirty = false;
@@ -115,13 +118,19 @@
     const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     const currentEntry = () => state[activeShift] || { data: {}, checklist: {}, submitted: false };
     const value = key => currentEntry().data?.[key] ?? '';
+    // The report's day runs until 4 AM, so a close that goes past midnight stays on that night.
     function tlTodayDate() {
       const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
       }).formatToParts(new Date());
       const part = type => parts.find(item => item.type === type)?.value || '';
-      return `${part('year')}-${part('month')}-${part('day')}`;
+      const date = `${part('year')}-${part('month')}-${part('day')}`;
+      if (Number(part('hour')) >= 4) return date;
+      const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1);
+      return d.toISOString().slice(0, 10);
     }
+    const dayChanged = () => !!state.today && tlTodayDate() !== state.today;
+    const niceDate = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     const field = (key, label, type = 'text', wide = false, placeholder = '') =>
       `<div class="field${wide ? ' wide' : ''}"><label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(value(key))}" placeholder="${esc(placeholder)}" ${currentEntry().submitted ? 'disabled' : ''} oninput="tlSet('${key}',this.value)" onchange="tlSet('${key}',this.value)"></div>`;
     const area = (key, label, wide = false, placeholder = '') =>
@@ -232,14 +241,19 @@
         ? (pm && !entry.email_sent_at ? '<button class="primary" onclick="tlRetryEmail()">Retry sending report email</button>' : '')
         : `<button class="primary" onclick="${pm ? 'tlSubmitPM()' : 'tlSubmitAM()'}">${pm ? 'Submit PM Report & Email' : 'Save AM Shift & Hand Off to PM →'}</button><button class="secondary" onclick="tlSaveDraft(false)">Save Draft</button>`;
       const shiftTabs = state.report_closed ? '' : `<div class="shift-tabs"><button class="${!pm ? 'active' : ''}" onclick="tlSelectShift('am')">AM</button><button class="${pm ? 'active' : ''}" onclick="tlSelectShift('pm')">PM</button></div>`;
-      return `${savedState}${shiftTabs}<div id="shift-form">${form}<div class="actions">${actions}</div><div id="save-status" class="status"></div></div>`;
+      const lastNight = state.viewing_previous
+        ? `<div class="notice" style="margin-bottom:12px;"><b>You're finishing last night's report (${niceDate(state.date)}).</b> Fill in anything missing, finish the closing checklist, then submit.<br><button class="linkbtn" onclick="tlOpenDate(null)">← Back to today's report</button></div>`
+        : (state.previous?.unfinished ? `<div class="notice error" style="margin-bottom:12px;"><b>Last night's report (${niceDate(state.previous.date)}) was never submitted.</b> Everything that was entered is still saved.<br><button class="linkbtn" onclick="tlOpenDate('${state.previous.date}')">Finish and submit last night's report →</button></div>` : '');
+      return `${lastNight}${savedState}${shiftTabs}<div id="shift-form">${form}<div class="actions">${actions}</div><div id="save-status" class="status"></div></div>`;
     }
 
     function render() {
       document.getElementById('today-label').textContent = `${state.name} · ${state.date}`;
       const content = document.getElementById('content');
       if (state.report_closed && !(activeShift === 'pm' && state.pm?.submitted)) {
-        content.innerHTML = '<div class="notice">Today’s shift report has already been submitted. This Team Lead form is now closed.</div>';
+        content.innerHTML = state.viewing_previous
+          ? `<div class="notice success">Last night's report (${niceDate(state.date)}) has been submitted.<br><button class="linkbtn" onclick="tlOpenDate(null)">← Back to today's report</button></div>`
+          : '<div class="notice">Today’s shift report has already been submitted. This Team Lead form is now closed.</div>';
         return;
       }
       if (activeShift === 'pm' && !state.pm_assigned) {
@@ -288,13 +302,27 @@
     }
 
     async function loadToday() {
-      const data = await teamApi('load');
+      const data = await teamApi('load', viewDate ? { date: viewDate } : {});
       applyLists(data);
+      state.am = null; state.pm = null;
       Object.assign(state, data);
+      if (!state.today) state.today = state.date;
       if (state.pm_assigned && !state.pm) state.pm = { data: {}, checklist: {}, submitted: false };
       if (!state.am_taken && !state.am) state.am = { data: {}, checklist: {}, submitted: false };
       activeShift = state.pm_assigned ? 'pm' : 'am';
       render();
+    }
+
+    // Switch between today's report and last night's unsubmitted one.
+    async function tlOpenDate(date) {
+      if (hasPending(activeShift) && !(await tlSaveDraft(false))) return;
+      clearTimeout(saveTimer);
+      pending.am = { data: {}, checklist: {} }; pending.pm = { data: {}, checklist: {} };
+      dirty = false;
+      viewDate = date || null;
+      document.getElementById('content').innerHTML = '<div class="hint">Loading…</div>';
+      try { await loadToday(); window.scrollTo(0, 0); }
+      catch (error) { viewDate = null; alert(`Could not open that report: ${error.message}`); await loadToday(); }
     }
 
     async function tlSelectShift(shift) {
@@ -319,6 +347,7 @@
       if (currentEntry().submitted) return;
       currentEntry().checklist[id] = checked;
       pending[activeShift].checklist[id] = checked;
+      if (checked) document.querySelector(`input[data-check="${id}"]`)?.closest('.check-item')?.classList.remove('missing');
       dirty = true;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => tlSaveDraft(false), 400);
@@ -367,7 +396,7 @@
 
     async function tlSaveDraft(submit, { keepalive = false } = {}) {
       clearTimeout(saveTimer);
-      if (state.date && tlTodayDate() !== state.date) {
+      if (dayChanged()) {
         location.reload();
         return false;
       }
@@ -387,7 +416,7 @@
         checklist: Object.fromEntries(Object.entries(sent.checklist)
           .filter(([id, val]) => listIds.has(id) && typeof val === 'boolean')),
       };
-      const job = saveQueue.then(() => teamApi('save', { ...snapshot, submit }, passcode, keepalive));
+      const job = saveQueue.then(() => teamApi('save', { ...snapshot, submit, ...(viewDate ? { date: viewDate } : {}) }, passcode, keepalive));
       saveQueue = job.then(() => undefined, () => undefined);
       const status = document.getElementById('save-status');
       if (status) status.textContent = submit ? 'Submitting…' : 'Saving…';
@@ -420,7 +449,7 @@
       if (!passcode || !state.date || document.visibilityState !== 'visible') return;
       if (hasPending('am') || hasPending('pm') || typingInForm()) return;
       try {
-        const data = await teamApi('load');
+        const data = await teamApi('load', viewDate ? { date: viewDate } : {});
         if (data.date !== state.date) { location.reload(); return; }
         const amChanged = mergeServerEntry('am', data.am);
         const pmChanged = mergeServerEntry('pm', data.pm);
@@ -436,11 +465,7 @@
       // Save anything typed here and pull in teammates' entries before checking the list.
       if (!(await tlSaveDraft(false))) return;
       await tlSyncFromServer();
-      const checklist = currentEntry().checklist || {};
-      if (OPEN_ITEMS.some(([id]) => !checklist[id])) {
-        alert('Complete the opening checklist before handing off the AM shift.');
-        return;
-      }
+      if (tlShowMissing(OPEN_ITEMS.map(([id]) => id), 'handing off the AM shift')) return;
       if (!confirm('Save and hand off the AM contribution?')) return;
       if (!(await tlSaveDraft(true))) return;
       await loadToday();
@@ -450,16 +475,26 @@
       // Save anything typed here and pull in teammates' entries before checking the list.
       if (!(await tlSaveDraft(false))) return;
       await tlSyncFromServer();
-      const checklist = currentEntry().checklist || {};
-      if (CHECK_ITEMS.some(([id]) => id !== 'tl_report_sent' && !checklist[id])) {
-        alert('Complete the closing checklist before submitting the report.');
-        return;
-      }
+      if (tlShowMissing(CHECK_ITEMS.map(([id]) => id).filter(id => id !== 'tl_report_sent'), 'submitting the report')) return;
       if (!confirm('Submit the full daily shift report and email it to the report list?')) return;
       if (!(await tlSaveDraft(true))) return;
       state.report_closed = true;
       render();
       await tlSendPMEmail();
+    }
+
+    // Highlights unchecked items and scrolls to the first one. Returns true if any are missing.
+    function tlShowMissing(ids, action) {
+      const checklist = currentEntry().checklist || {};
+      const missing = ids.filter(id => !checklist[id]);
+      document.querySelectorAll('.check-item.missing').forEach(el => el.classList.remove('missing'));
+      if (!missing.length) return false;
+      const rows = missing.map(id => document.querySelector(`input[data-check="${id}"]`)?.closest('.check-item')).filter(Boolean);
+      rows.forEach(el => el.classList.add('missing'));
+      if (rows[0]) rows[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const status = document.getElementById('save-status');
+      if (status) status.textContent = `Check the ${missing.length === 1 ? 'highlighted item' : `${missing.length} highlighted items`} before ${action}. If you couldn't do something, tell a manager and add a note.`;
+      return true;
     }
 
     async function tlRetryEmail() {
@@ -468,7 +503,7 @@
 
     async function tlSendPMEmail() {
       if (sendingEmail) return;
-      if (state.date && tlTodayDate() !== state.date) {
+      if (dayChanged()) {
         location.reload();
         return;
       }
@@ -478,7 +513,8 @@
       try {
         const response = await fetch('/.netlify/functions/team-lead-submit', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${RallyAuth.token()}` },
+          headers: { Authorization: `Bearer ${RallyAuth.token()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(viewDate ? { date: viewDate } : {}),
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || `Email request failed (${response.status})`);
@@ -555,14 +591,14 @@
     }
 
     setInterval(() => {
-      if (state.date && tlTodayDate() !== state.date) location.reload();
+      if (dayChanged()) location.reload();
     }, 60_000);
     setInterval(tlSyncFromServer, 30_000);
     const flushNow = () => { if (hasPending(activeShift)) tlSaveDraft(false, { keepalive: true }); };
     window.addEventListener('pagehide', flushNow);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') { flushNow(); return; }
-      if (state.date && tlTodayDate() !== state.date) { location.reload(); return; }
+      if (dayChanged()) { location.reload(); return; }
       tlSyncFromServer();
     });
   </script>
