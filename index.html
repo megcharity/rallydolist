@@ -6084,10 +6084,22 @@ function trnOpenContent(path, title, dayNum, itemKey, returnScreen){
   footer.style.display = trnViewerCtx ? '' : 'none';
   showScreen('s-trn-viewer');
 }
+// Latest copy of a trainee straight from the database. Saves that rewrite the
+// whole `days` object start from this, so a stale copy on one tablet can't
+// wipe out a sign-off made on another. Falls back to null if offline.
+async function trnFetchTrainee(id){
+  try{
+    const res = await fetch(`${SUPA_URL}/rest/v1/rally_training_trainees?id=eq.${id}&select=*`, {headers: trnHdrs()});
+    if(!res.ok) return null;
+    const rows = await res.json();
+    return rows[0] || null;
+  }catch(e){ return null; }
+}
 async function trnMarkRead(){
   if(!trnViewerCtx || !currentTrainee) return;
   const {dayNum, itemKey} = trnViewerCtx;
-  const days = JSON.parse(JSON.stringify(currentTrainee.days||{}));
+  const fresh = await trnFetchTrainee(currentTrainee.id);
+  const days = JSON.parse(JSON.stringify(((fresh||currentTrainee).days)||{}));
   if(!days[dayNum]) days[dayNum]={done:false,by:null,at:null,readKeys:[]};
   if(!days[dayNum].readKeys) days[dayNum].readKeys=[];
   const set = new Set(days[dayNum].readKeys);
@@ -6121,33 +6133,41 @@ async function trnCloseViewer(){
 }
 
 function trnSignOffDay(dayNum){
-  trnRequestManagerPin(()=>{
-    const by = (prompt('Manager or trainer name signing off Day '+dayNum+':')||'').trim();
-    if(!by){ showScreen('s-trn-day'); renderTrnDay(); return; }
-    const days = JSON.parse(JSON.stringify(currentTrainee.days||{}));
-    days[dayNum] = { ...(days[dayNum]||{}), done:true, by, at:new Date().toISOString() };
+  trnRequestManagerPin(async ()=>{
+    // Signs off as soon as the PIN is right -- no extra name step. (It used
+    // to ask for a name with the browser's prompt() pop-up, which tablets can
+    // block or dismiss, and then nothing saved: Gabby, Day 1, 12/12.)
+    showScreen('s-trn-day'); renderTrnDay();
+    const me = (typeof users!=='undefined' && Array.isArray(users)) ? users.find(u=>u.id===currentUser) : null;
+    const by = (me && me.name) || 'Manager';
+    // Start from the latest saved record (see trnFetchTrainee) so readings
+    // saved from another tablet aren't lost, and vice versa.
+    const fresh = await trnFetchTrainee(currentTrainee.id);
+    const base = fresh || currentTrainee;
     const at = new Date().toISOString();
+    const days = JSON.parse(JSON.stringify(base.days||{}));
+    days[dayNum] = { ...(days[dayNum]||{}), done:true, by, at };
     const patch = {days};
     if(dayNum===5){
       // Day 5 sign-off is the final step: bingo, checklist and the manager
       // check-in are all wrapped up by now, so mark them done in the same action
       // instead of requiring the manager to also find and check 3 more boxes.
-      patch.bingo = {...(currentTrainee.bingo||{}), done:true, at, by};
+      patch.bingo = {...(base.bingo||{}), done:true, at, by};
       patch.checklist = {done:true, at, by};
       patch.checkin = {done:true, at, by};
     }
-    trnPatchTrainee(patch).then(ok=>{
-      if(ok){
-        trnLog(currentTrainee.id,'manager',by,'day_signed_off',{day:dayNum});
-        showToast(dayNum===5 ? 'Training completed' : 'Day '+dayNum+' signed off');
-        // If a day pager pill was tapped earlier to review/jump to this day,
-        // trnViewDayNum stays pinned to it -- without clearing it here,
-        // signing off correctly saves but the view stays stuck on the day
-        // just completed instead of advancing to the new current day.
-        trnViewDayNum = null;
-      }
-      showScreen('s-trn-day'); renderTrnDay();
-    });
+    const ok = await trnPatchTrainee(patch);
+    if(ok){
+      trnLog(currentTrainee.id,'manager',by,'day_signed_off',{day:dayNum});
+      showToast(dayNum===5 ? 'Training completed' : 'Day '+dayNum+' signed off');
+      // If a day pager pill was tapped earlier to review/jump to this day,
+      // trnViewDayNum stays pinned to it -- without clearing it here,
+      // signing off correctly saves but the view stays stuck on the day
+      // just completed instead of advancing to the new current day.
+      trnViewDayNum = null;
+    }
+    // (trnPatchTrainee already shows "Could not save — try again" on failure.)
+    showScreen('s-trn-day'); renderTrnDay();
   }, 's-trn-day');
 }
 
