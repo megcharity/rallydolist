@@ -3487,14 +3487,10 @@ let srCompData = { yesterday: null, lastWeek: null };
 
 async function srLoadCompData() {
   try {
-    const d = new Date();
-    const yest = new Date(d); yest.setDate(d.getDate()-1);
-    const lw   = new Date(d); lw.setDate(d.getDate()-7);
-    const fmt  = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
     const hdrs = {'apikey':SR_KEY,'Authorization':`Bearer ${window.RALLY_SUPABASE_ANON_KEY}`};
     const [r1,r2] = await Promise.all([
-      fetch(`${SR_SUPA}/rest/v1/rally_shift_reports?date=eq.${fmt(yest)}&order=id.desc&limit=1`,{headers:hdrs}),
-      fetch(`${SR_SUPA}/rest/v1/rally_shift_reports?date=eq.${fmt(lw)}&order=id.desc&limit=1`,{headers:hdrs})
+      fetch(`${SR_SUPA}/rest/v1/rally_shift_reports?date=eq.${srShiftDay(-1)}&order=id.desc&limit=1`,{headers:hdrs}),
+      fetch(`${SR_SUPA}/rest/v1/rally_shift_reports?date=eq.${srShiftDay(-7)}&order=id.desc&limit=1`,{headers:hdrs})
     ]);
     const [j1,j2] = await Promise.all([r1.json(),r2.json()]);
     srCompData.yesterday = (Array.isArray(j1)&&j1[0]&&j1[0].data) ? j1[0].data : null;
@@ -3585,7 +3581,19 @@ async function srUpdateSummary() {
 // "today". When continuing a previous day's incomplete report past
 // midnight, srData.date stays whatever it was loaded as, so saves/emails
 // keep targeting the correct row instead of silently re-dating it.
-function srReportDate() { return srData.date || getTodayStr(); }
+// The shift report's "day" is always Eastern time, and the night runs until
+// 4 AM -- like the Team Lead report. Before this it used the device's own
+// clock, so a report filled in at 11:57 PM on a device set to another time
+// zone (Murphy, 12/12) was filed under the next day and missing from Past
+// Reports. srShiftDay(-1) is yesterday, srShiftDay(-7) a week ago, etc.
+function srShiftDay(offset){
+  const ymd = new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'})
+    .format(new Date(Date.now() - 4*3600*1000));
+  if(!offset) return ymd;
+  const d = new Date(ymd+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+function srReportDate() { return srData.date || srShiftDay(0); }
 
 async function srSave(lockAM = false) {
   const u = users.find(x => x.id === currentUser);
@@ -3980,13 +3988,13 @@ async function srRerender() {
 // it stays fully editable so a manager can continue it the next morning
 // (see renderShiftReportForm's yesterday fallback).
 function srIsArchived() {
-  return !!(srData.date && srData.date !== getTodayStr() && srData.pm_submitted);
+  return !!(srData.date && srData.date !== srShiftDay(0) && srData.pm_submitted);
 }
 
 // True only for a past-day report that's being kept open to finish —
 // distinct from both "today, in progress" and "archived read-only".
 function srIsContinuing() {
-  return !!(srData.date && srData.date !== getTodayStr() && !srData.pm_submitted);
+  return !!(srData.date && srData.date !== srShiftDay(0) && !srData.pm_submitted);
 }
 
 async function renderShiftReportForm() {
@@ -3995,7 +4003,7 @@ async function renderShiftReportForm() {
   if(!panel) return;
   panel.innerHTML = '<div style="padding:32px;text-align:center;color:rgba(23,72,84,.4);">Loading shift report...</div>';
 
-  const today = getTodayStr();
+  const today = srShiftDay(0);
   const u = users.find(x => x.id === currentUser);
   if(!u) { panel.innerHTML = '<div style="padding:24px;color:rgba(23,72,84,.4);">No user found.</div>'; return; }
 
@@ -4024,8 +4032,7 @@ async function renderShiftReportForm() {
       // editable so it can be finished; a completed one shows read-only
       // via the existing archived state. Only looks back one day, matching
       // "wasn't filled out the night before" — not an open-ended search.
-      const yest = new Date(); yest.setDate(yest.getDate()-1);
-      const yStr = yest.getFullYear()+'-'+String(yest.getMonth()+1).padStart(2,'0')+'-'+String(yest.getDate()).padStart(2,'0');
+      const yStr = srShiftDay(-1);
       let yRows = [];
       try {
         const yRes = await fetch(`${SR_SUPA}/rest/v1/rally_shift_reports?date=eq.${yStr}&order=id.desc&limit=1`,
@@ -4661,9 +4668,8 @@ function srTogglePastReports() {
 async function srShowPastReports() {
   const panel = document.getElementById('sr-past-panel');
   if(!panel) return;
-  const today = getTodayStr();
-  const yest  = new Date(); yest.setDate(yest.getDate()-1);
-  const defaultDate = (function(){ const y=new Date(); y.setDate(y.getDate()-1); return y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0'); })();
+  const today = srShiftDay(0);
+  const defaultDate = srShiftDay(-1);
 
   // Render shell immediately so picker is usable while avg loads
   panel.innerHTML =
@@ -4710,9 +4716,8 @@ async function srLoadTrailingAvg() {
 
   try {
     // Fetch last 28 days of reports (excludes today)
-    const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-28);
-    const cutoffStr = cutoff.getFullYear()+'-'+String(cutoff.getMonth()+1).padStart(2,'0')+'-'+String(cutoff.getDate()).padStart(2,'0');
-    const today  = getTodayStr();
+    const cutoffStr = srShiftDay(-28);
+    const today  = srShiftDay(0);
     const res = await fetch(
       SR_SUPA+'/rest/v1/rally_shift_reports?date=gte.'+cutoffStr+'&date=lt.'+today+'&select=date,data&order=date.desc',
       { headers:{'apikey':SR_KEY,'Authorization':'Bearer '+window.RALLY_SUPABASE_ANON_KEY} }
@@ -5315,7 +5320,7 @@ async function srRefreshToastReminder() {
   try {
     const since = new Date(); since.setDate(since.getDate() - 14);
     const sinceStr = since.getFullYear()+'-'+String(since.getMonth()+1).padStart(2,'0')+'-'+String(since.getDate()).padStart(2,'0');
-    const res = await fetch(SR_SUPA+'/rest/v1/rally_shift_reports?date=gte.'+sinceStr+'&date=lt.'+getTodayStr()+'&select=date,data&order=date.desc',
+    const res = await fetch(SR_SUPA+'/rest/v1/rally_shift_reports?date=gte.'+sinceStr+'&date=lt.'+srShiftDay(0)+'&select=date,data&order=date.desc',
       { headers: { apikey: SR_KEY, Authorization: 'Bearer '+window.RALLY_SUPABASE_ANON_KEY } });
     const rows = await res.json();
     const missing = (Array.isArray(rows) ? rows : []).filter(r => srNeedsToastNumbers(r.data)).map(r => r.date);
