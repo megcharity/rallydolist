@@ -1768,7 +1768,7 @@ function renderMgrNameGrid(){
   const nameGrid=document.getElementById('name-grid');
   const nameTitle=document.querySelector('.name-title');
   if(nameTitle) nameTitle.textContent='Managing today?';
-  if(!mgrs.length){nameGrid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:rgba(23,72,84,.45);font-size:13px;padding:20px;">No managers set up yet — add managers in the Portal.</div>';return;}
+  if(!mgrs.length){nameGrid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:rgba(23,72,84,.45);font-size:13px;padding:20px;">No managers set up yet — add managers in Manager tools → Roster.</div>';return;}
   nameGrid.innerHTML=mgrs.map((u,i)=>`
     <div class="name-card" id="nc-${u.id}" onclick="pickName(${u.id},this)">
       <div class="name-av" style="${avatarStyle(u,i)}">${initials(u.name)}</div>
@@ -3418,6 +3418,33 @@ function renderMgrRosterList() {
 
 function rosterToggleArchive() { mgrRosterShowArchive = !mgrRosterShowArchive; renderMgrRosterList(); }
 
+// The do-list's login name screen ("Managing today?") reads rally_team, the
+// old Portal list nobody edits anymore. So a manager added, deactivated or
+// reactivated here is mirrored onto rally_team (matched by name). Team
+// members aren't touched. Returns true if the login list is in step.
+async function rosterSyncLogin(name, role, active) {
+  if(role !== 'manager') return true;
+  const SUPA = window.RALLY_SUPABASE_URL;
+  try {
+    const res = await fetch(`${SUPA}/rest/v1/rally_team?name=ilike.${encodeURIComponent(name.trim())}&select=id,name,pin_role,active&order=id.desc`, { headers: AL_HDRS() });
+    const rows = res.ok ? await res.json() : null;
+    if(!Array.isArray(rows)) return false;
+    if(rows.length) {
+      const r = await fetch(`${SUPA}/rest/v1/rally_team?id=eq.${rows[0].id}`, {
+        method: 'PATCH', headers: { ...AL_HDRS(), 'Prefer': 'return=minimal' },
+        body: JSON.stringify(active ? { active: true, pin_role: 'manager' } : { active: false })
+      });
+      return r.ok;
+    }
+    if(!active) return true;
+    const r = await fetch(`${SUPA}/rest/v1/rally_team`, {
+      method: 'POST', headers: { ...AL_HDRS(), 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ name: name.trim(), positions: ['Manager'], pin_role: 'manager', active: true })
+    });
+    return r.ok;
+  } catch(e) { console.warn('Login list sync failed', e); return false; }
+}
+
 async function rosterAdd() {
   const nameEl = document.getElementById('roster-name');
   const name = nameEl.value.trim();
@@ -3430,9 +3457,13 @@ async function rosterAdd() {
       headers: { ...AL_HDRS(), 'Prefer': 'return=minimal' },
       body: JSON.stringify({ name, role, active: true })
     });
+    const synced = await rosterSyncLogin(name, role, true);
     nameEl.value = '';
     await loadMgrRoster();
-    showToast(`${name} added ✓`);
+    if(role === 'manager') await loadTeam();
+    showToast(role !== 'manager' ? `${name} added ✓`
+      : synced ? `${name} added ✓ — they can now pick their name at login`
+      : `⚠ ${name} added, but not to the login screen — check connection and try again`);
   } catch(e) {
     console.warn('Add roster person failed', e);
     showToast('⚠ Could not add — check connection');
@@ -3441,12 +3472,19 @@ async function rosterAdd() {
 
 async function rosterSetActive(id, active) {
   const SUPA = window.RALLY_SUPABASE_URL;
+  const person = mgrRosterRows.find(p => p.id === id);
   try {
     await fetch(`${SUPA}/rest/v1/rally_roster?id=eq.${id}`, {
       method: 'PATCH',
       headers: { ...AL_HDRS(), 'Prefer': 'return=minimal' },
       body: JSON.stringify({ active })
     });
+    if(person && person.role === 'manager') {
+      const synced = await rosterSyncLogin(person.name, 'manager', active);
+      await loadTeam();
+      if(!synced) showToast('⚠ Saved, but the login screen didn\'t update — check connection and try again');
+      else showToast(active ? `${person.name} is back on the login screen ✓` : `${person.name} removed from the login screen`);
+    }
     await loadMgrRoster();
   } catch(e) {
     console.warn('Update roster person failed', e);
@@ -11004,7 +11042,12 @@ function invBuildReportHTML(changes, flaggedUnchanged, highlights, approvedBy, r
 async function sendInvParReviewReport(changes, flaggedUnchanged, items) {
   if(INV_REPORT_EMAILS.includes('PASTE_')) { console.warn('Inventory report: recipient list not configured — skipping send.'); return; }
   try {
-    const dates = invCounts.map(c => c.week_ending).sort();
+    // Only this section's counts, and only the ones the review is based on:
+    // the last 4 weeks of usage come from its 5 most recent count dates.
+    // (It used to span every count in every section, so a Café review email
+    // said "Jul 13 – ..." although Café counting started in December.)
+    const sectionIds = new Set(invItems.filter(i => i.sub_tab === invView).map(i => i.id));
+    const dates = [...new Set(invCounts.filter(c => sectionIds.has(c.item_id)).map(c => c.week_ending))].sort().slice(-5);
     const rangeLabel = dates.length ? `${fmtCalDate(dates[0])} – ${fmtCalDate(dates[dates.length-1])}` : '';
     const highlights = invComputeHighlights(items);
     const subTabLabel = INV_SUBTAB_LABEL[invView] || invView;
