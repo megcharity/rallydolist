@@ -8634,8 +8634,21 @@ async function signOffChecklist() {
   // Opening/closing sign-offs drive streaks, close ratings and penalties, so
   // they must never run on an outdated copy of the app left open for days
   // (that's how a Team Lead close got treated as "missed" on 2026-11-22).
+  // On-page notice instead of a confirm() pop-up: tablets/home-screen apps can
+  // block or dismiss those, and then Sign Off silently did nothing (12/16).
   if((currentChecklistKey === 'manager_opening' || currentChecklistKey === 'manager_closing') && await appIsOutdated()) {
-    if(confirm('The Do List has been updated since this page was opened. Refresh now before signing off? Your checklist progress is saved.')) location.reload();
+    if(document.getElementById('cl-outdated-ov')) return;
+    const ov = document.createElement('div');
+    ov.id = 'cl-outdated-ov';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(23,72,84,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = `<div style="background:#fff;border-radius:14px;padding:24px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.2);text-align:center;">
+      <div style="font-size:34px;margin-bottom:6px;">✨</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:600;color:#174854;margin-bottom:8px;">Quick refresh first</div>
+      <div style="font-size:13.5px;color:rgba(23,72,84,.7);line-height:1.55;margin-bottom:18px;">The Do List was updated since you opened it. Your checklist progress is saved. Tap <b>Refresh</b>, open this checklist again and tap Sign Off.</div>
+      <button type="button" onclick="location.reload()" style="width:100%;padding:13px;border:none;border-radius:8px;background:#174854;color:#fff;font:700 14px inherit;font-family:inherit;cursor:pointer;">Refresh</button>
+      <button type="button" onclick="this.closest('#cl-outdated-ov').remove()" style="margin-top:8px;width:100%;padding:10px;border:none;background:none;color:rgba(23,72,84,.5);font-size:13px;font-family:inherit;cursor:pointer;">Not now</button>
+    </div>`;
+    document.body.appendChild(ov);
     return;
   }
   const items = ALL_CHECKLISTS[currentChecklistKey] || [];
