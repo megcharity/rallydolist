@@ -307,6 +307,12 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .tb-ck input{width:18px;height:18px;accent-color:var(--teal);flex:none}
 .tb-x{margin-left:auto;border:0;background:none;color:rgba(23,72,84,.4);cursor:pointer;font-size:17px}
 .tb-in{margin-top:6px}
+.tb-att{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(23,72,84,.08);font-size:14px}
+.tb-att a{color:var(--teal);font-weight:600;text-decoration:underline;word-break:break-all;min-width:0}
+.tb-att small{color:rgba(23,72,84,.5);white-space:nowrap}
+.tb-att-add{display:flex;gap:6px;margin-top:6px;align-items:stretch}
+.tb-att-add .tb-in{margin-top:0;flex:1;min-width:0}
+.tb-att-add .tb-btn{white-space:nowrap}
 .tb-cm{background:var(--cream);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13.5px;color:var(--teal)}.tb-cm small{color:rgba(23,72,84,.5)}
 .tb-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px}
 .tb-rt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(23,72,84,.08);font-weight:600;color:var(--teal)}
@@ -11452,7 +11458,8 @@ function tbRender() {
 function tbMeta(t) {
   const d = tbDue(t), ck = (t.checklist || []).length ? `☑ ${(t.checklist || []).filter(c => c.done).length}/${t.checklist.length}` : '';
   const nc = tbComments[t.id] ? tbComments[t.id].length : 0;
-  return `${d ? `<span class="tb-due ${d.cls}">📅 ${d.txt}</span>` : ''}${ck ? `<span>${ck}</span>` : ''}${nc ? `<span>💬 ${nc}</span>` : ''}`;
+  const na = (t.attachments || []).length;
+  return `${d ? `<span class="tb-due ${d.cls}">📅 ${d.txt}</span>` : ''}${ck ? `<span>${ck}</span>` : ''}${nc ? `<span>💬 ${nc}</span>` : ''}${na ? `<span>📎 ${na}</span>` : ''}`;
 }
 function tbBoardHtml() {
   const v = tbVisible().filter(tbRecentDone);
@@ -11557,6 +11564,7 @@ function tbOpenTask(id) {
       <button class="tb-btn ${t.is_private ? 'on' : ''}" onclick="tbSetPrivate(${id},true)">🔒 Private</button></div>
       <div class="tb-note">${t.is_private ? 'Private: only ' + calEsc(t.owner || t.assignee || me) + (t.assignee && t.owner && t.assignee !== t.owner ? ' and ' + calEsc(t.assignee) : '') + ' can see it.' : 'Open: everyone sees it on the Team Board.'}</div></div>
     <div class="tb-f"><label>Details</label><textarea rows="3" placeholder="What needs to happen, links, who to talk to…" onchange="tbPatch(${id},{details:this.value})">${calEsc(t.details || '')}</textarea></div>
+    ${tbAttachHtml(t)}
     <div class="tb-f"><label>Checklist${ck.length ? ` · ${done}/${ck.length}` : ''}</label>
       ${ck.length ? `<div class="tb-bar2"><i style="width:${Math.round(done / ck.length * 100)}%"></i></div>` : ''}
       ${ck.map((c, i) => `<div class="tb-ck"><input type="checkbox" ${c.done ? 'checked' : ''} onchange="tbCheck(${id},${i},this.checked)"><span class="${c.done ? 'tb-struck' : ''}">${calEsc(c.text)}</span><button class="tb-x" title="Remove" onclick="tbCheckRemove(${id},${i})">×</button></div>`).join('')}
@@ -11568,6 +11576,56 @@ function tbOpenTask(id) {
     <div class="tb-foot"><button class="tb-btn danger" onclick="tbDeleteTask(${id})">Delete</button><span class="tb-note">${t.created_by ? 'Added by ' + calEsc(t.created_by) : ''}</span><button class="tb-btn primary" onclick="tbCloseTask()">Done</button></div>`;
   ov.style.display = 'flex';
   if (firstOpen) tbLoadComments(id).then(() => { if (tbOpenId === id) { const keep = document.getElementById('tb-newc')?.value; tbOpenTask(id); if (keep) document.getElementById('tb-newc').value = keep; tbRender(); } });
+}
+// ── links & files on a task (attachments jsonb, migration 0029) ──
+function tbAttachHtml(t) {
+  const id = t.id;
+  if (!('attachments' in t)) return `<div class="tb-f"><label>Links &amp; files</label><div class="tb-note">Needs a one-time database update before links and files can be saved.</div></div>`;
+  const list = t.attachments || [];
+  return `<div class="tb-f"><label>Links &amp; files${list.length ? ` · ${list.length}` : ''}</label>
+      ${list.map((a, i) => `<div class="tb-att"><span>${a.type === 'file' ? '📎' : '🔗'}</span><a href="${calEsc(a.url)}" target="_blank" rel="noopener">${calEsc(a.name || a.url)}</a><small>${a.by ? calEsc(a.by) : ''}</small><button class="tb-x" title="Remove" onclick="tbAttachRemove(${id},${i})">×</button></div>`).join('') || '<div class="tb-note">Add a resource link or upload a file (photo, PDF, spreadsheet…).</div>'}
+      <div class="tb-att-add"><input class="tb-in" id="tb-link-in" placeholder="Paste a link, then Enter" onkeydown="if(event.key==='Enter'){tbAttachLink(${id})}"><button class="tb-btn" onclick="tbAttachLink(${id})">Add link</button></div>
+      <div class="tb-att-add"><button class="tb-btn" id="tb-up-btn" onclick="document.getElementById('tb-file-in').click()">📎 Upload a file</button><input type="file" id="tb-file-in" style="display:none" onchange="tbAttachFile(${id},this)"></div></div>`;
+}
+async function tbAttachSave(id, list) {
+  const ok = await tbPatch(id, { attachments: list });
+  tbOpenTask(id); tbRender();
+  return ok;
+}
+async function tbAttachLink(id) {
+  const t = tbTasks.find(x => x.id === id), el = document.getElementById('tb-link-in');
+  let url = el && el.value.trim();
+  if (!t || !url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  let name;
+  try { const u = new URL(url); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; name = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname : ''); }
+  catch (e) { showToast('⚠ That doesn\'t look like a link'); return; }
+  if (name.length > 60) name = name.slice(0, 57) + '…';
+  await tbAttachSave(id, [...(t.attachments || []), { type: 'link', url, name, by: tbMe(), at: new Date().toISOString() }]);
+}
+async function tbAttachFile(id, input) {
+  const t = tbTasks.find(x => x.id === id), file = input.files && input.files[0];
+  input.value = '';
+  if (!t || !file) return;
+  if (file.size > 25 * 1024 * 1024) { showToast('⚠ That file is over 25 MB'); return; }
+  const btn = document.getElementById('tb-up-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Uploading…'; }
+  const SUPA = window.RALLY_SUPABASE_URL, KEY = window.RALLY_SUPABASE_ANON_KEY;
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+  const path = `tasks/${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  try {
+    const res = await fetch(`${SUPA}/storage/v1/object/calendar-docs/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    if (!res.ok) { console.warn('Task file upload failed', res.status, await res.text().catch(() => '')); showToast('⚠ File didn\'t upload — try again'); tbOpenTask(id); return; }
+  } catch (e) { console.warn('Task file upload failed', e); showToast('⚠ File didn\'t upload — check connection'); tbOpenTask(id); return; }
+  const url = `${SUPA}/storage/v1/object/public/calendar-docs/${path}`;
+  const fresh = tbTasks.find(x => x.id === id) || t;
+  if (await tbAttachSave(id, [...(fresh.attachments || []), { type: 'file', url, name: file.name, by: tbMe(), at: new Date().toISOString() }])) showToast('📎 File added');
+}
+async function tbAttachRemove(id, i) {
+  const t = tbTasks.find(x => x.id === id);
+  if (!t) return;
+  const a = (t.attachments || [])[i];
+  if (!a || !confirm(`Remove "${a.name || a.url}" from this task?`)) return;
+  await tbAttachSave(id, (t.attachments || []).filter((_, j) => j !== i));
 }
 async function tbSetPrivate(id, priv) {
   const t = tbTasks.find(x => x.id === id);
