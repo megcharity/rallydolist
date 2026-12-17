@@ -94,6 +94,17 @@ main section + section{border-top:1.5px solid var(--line)}
 .submit{background:var(--orange);color:var(--deep);border:0;border-radius:4px;padding:15px 24px;font-weight:700;font-size:16px;cursor:pointer}
 .score{display:none;margin-top:20px;padding:22px;background:var(--deep);color:#fff;border-radius:6px;font-family:var(--serif);font-size:22px}
 .score.show{display:block}
+.brandrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.brand{background:var(--sage);color:var(--deep);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.modlist{list-style:none;padding:0;margin:12px 0 0}
+.modlist li{padding:8px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.modlist li:last-child{border-bottom:0}
+.modlist strong{color:var(--teal);font-family:var(--sans);font-weight:700}
+.tipgrid{grid-template-columns:1fr 1fr}
+.tipgrid p strong{font-family:var(--sans);font-weight:700;font-size:inherit}
+@media(max-width:800px){.tipgrid{grid-template-columns:1fr}}
+.quote{margin:26px 0;background:var(--deep);color:#fff;border-left:5px solid var(--orange);padding:22px 26px;font-family:var(--serif);font-size:22px}
+.quote span{display:block;margin-top:10px;font-family:var(--sans);font-size:14px;opacity:.75}
 footer{background:var(--teal);color:#fff;padding:40px 6vw;text-align:center;font-size:15px}
 @media(max-width:800px){
  .grid{grid-template-columns:1fr}
@@ -101,60 +112,278 @@ footer{background:var(--teal);color:#fff;padding:40px 6vw;text-align:center;font
  .big-choice{grid-template-columns:1fr}
  .step{grid-template-columns:45px 1fr}
 }
+
+/* ---- friendlier layout ---- */
+body{background:#f4efe4}
+.hero{min-height:0;padding:48px 20px 40px;align-items:center;text-align:center}
+.hero h1{font-size:clamp(40px,7vw,68px)}
+.hero .eyebrow{margin:0 auto 18px;border-radius:999px;font-size:12px;padding:7px 14px}
+.hero .lede{font-size:clamp(17px,2.2vw,20px);max-width:720px;margin:0 auto;opacity:.95}
+.hero .lede strong{color:var(--orange)}
+.hero .hook{margin:22px auto 0;max-width:680px;border-radius:12px;border-left:0;border-top:4px solid var(--orange);font-size:clamp(18px,2.4vw,21px);text-align:center}
+.progress-wrap{padding:8px 0 0;background:rgba(244,239,228,.97);backdrop-filter:blur(6px)}
+.progress{margin:0 16px;height:4px}
+.chapnav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chapnav::-webkit-scrollbar{display:none}
+.chapnav a{flex:0 0 auto;text-decoration:none;color:var(--teal);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.chapnav a.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+main{padding:20px 16px 40px;max-width:960px;margin:0 auto}
+main section{max-width:none;padding:28px clamp(18px,4vw,40px) 32px;margin:0 0 18px;background:var(--paper);border-radius:18px;box-shadow:0 1px 2px rgba(15,47,55,.06),0 4px 18px rgba(15,47,55,.05);scroll-margin-top:90px}
+main section + section{border-top:0}
+#s1,#s2{border:2px solid var(--orange)}
+.part{display:inline-block;background:var(--cream);color:var(--coral);border-radius:999px;padding:5px 12px;font-size:12px;margin-bottom:12px}
+#s1 .part,#s2 .part{background:var(--orange);color:var(--deep)}
+h2{font-size:clamp(28px,4vw,40px)}
+.intro{font-size:17px}
+.grid{gap:12px;margin-top:18px}
+.card{background:#fff;border:1px solid var(--line);border-top:1px solid var(--line);border-radius:14px;padding:18px;min-height:0}
+.card h3{font-size:20px}
+.card p{font-size:16px}
+.callout{border-radius:12px;font-size:19px}
+.swap{grid-template-columns:1fr 36px 1fr;gap:10px;margin:10px 0}
+.phrase{border-radius:12px;padding:14px 16px;font-size:16px;background:#fff}
+.goodphrase{border-left-width:4px}
+.step{border-radius:12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);padding:14px}
+.challenge{border-radius:16px}
+.option{border-radius:10px}
+.feedback{border-radius:10px}
+.mini-game{background:var(--cream);border:0;border-radius:14px;padding:22px}
+.panel{border-radius:14px;background:#fff}
+.safety{border-radius:12px}
+.quote{border-radius:14px;border-left:0;border-top:4px solid var(--orange)}
+.quiz-card{background:#fff;border-radius:14px;margin:12px 0}
+.quiz-card label{border-radius:8px}
+.submit{border-radius:999px;padding:15px 30px}
+.score{border-radius:14px}
+footer{border-radius:0}
+@media(max-width:800px){
+ .swap{grid-template-columns:1fr}
+ .arrow{transform:rotate(90deg);height:18px;line-height:18px}
+ main{padding:14px 10px 30px}
+ main section{border-radius:14px}
+}
+.journey{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px auto 0;max-width:760px}
+.journey a{flex:1 1 200px;display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;font-weight:600;font-size:15px;text-align:left}
+.journey a span{flex:0 0 30px;height:30px;border-radius:50%;background:var(--orange);color:var(--deep);display:grid;place-items:center;font-weight:700}
+#s3{border:2px solid var(--orange)}
+#s3 .part{background:var(--orange);color:var(--deep)}
+
+.printbtn{margin:18px auto 0;display:inline-flex;align-items:center;gap:8px;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer}
+.printbtn:hover{background:rgba(255,255,255,.12)}
+@media print{
+ @page{margin:14mm}
+ *{box-shadow:none!important;text-shadow:none!important;animation:none!important}
+ html,body{background:#fff!important;color:#111!important}
+ body{font-size:12pt}
+ .progress-wrap,.chapnav,.printbtn,.submit,.score,.feedback,#phraseResult,.tabs{display:none!important}
+ .hero{background:#fff!important;color:#111!important;padding:0 0 10px!important;border-bottom:2px solid #174854;text-align:left;align-items:flex-start}
+ .hero h1{color:#174854!important;font-size:34pt}
+ .hero .eyebrow{background:none!important;border:1px solid #174854;color:#174854!important;margin:0 0 8px!important}
+ .hero .lede{color:#111!important;opacity:1;margin:0;max-width:none}
+ .hero .lede strong{color:#111!important}
+ .hero .hook{background:none!important;border:0!important;border-left:3px solid #f89a1c!important;margin:10px 0 0!important;padding:4px 12px!important;text-align:left;max-width:none}
+ .journey{justify-content:flex-start;max-width:none;margin:12px 0 0}
+ .journey a{color:#111!important;background:none!important;border:1px solid #bbb!important;flex:1 1 0}
+ .journey a span{background:none!important;border:1.5px solid #174854;color:#174854!important}
+ main{padding:0!important;max-width:none}
+ main section{background:#fff!important;border:0!important;border-radius:0;padding:14px 0!important;margin:0!important;border-top:1px solid #ccc!important}
+ #s1,#s2,#s3{border:0!important;border-top:1px solid #ccc!important}
+ h2{font-size:22pt;break-after:avoid}
+ h3{break-after:avoid}
+ .part,#s1 .part,#s2 .part,#s3 .part{background:none!important;color:#174854!important;padding:0!important;border-radius:0}
+ .intro{color:#333!important}
+ .card,.step,.phrase,.mini-game,.panel,.quiz-card,.quote,.callout,.safety,.challenge,.option,.brand,.big-choice button{background:#fff!important;color:#111!important;break-inside:avoid}
+ .card,.step,.phrase,.panel,.quiz-card,.option,.big-choice button{border:1px solid #bbb!important}
+ .step{border-left:3px solid #174854!important}
+ .goodphrase{border-left:3px solid #174854!important}
+ .mini-game{border:1px solid #bbb!important;padding:12px!important}
+ .callout,.quote,.safety{border:0!important;border-left:3px solid #f89a1c!important;padding:6px 14px!important;border-radius:0}
+ .quote span{color:#555!important}
+ .challenge{border:1.5px dashed #174854!important;padding:14px!important}
+ .challenge h3{color:#174854!important}
+ .option{padding:8px 12px!important;color:#111!important}
+ .option::before{content:"☐  "}
+ .option.correct,.option.wrong{background:#fff!important}
+ .brand{border:1px solid #bbb!important}
+ .panel{display:block!important;margin:8px 0!important;padding:12px!important}
+ .grid,.tipgrid{grid-template-columns:1fr 1fr!important}
+ .swap{grid-template-columns:1fr 30px 1fr!important}
+ .arrow{transform:none!important;color:#111!important}
+ .quiz-card label{padding:3px 6px!important}
+ .quiz-card label.correct,.quiz-card label.wrong{background:none!important;font-weight:400}
+ .quiz-card label::after{content:none!important}
+ footer{background:#fff!important;color:#111!important;border-top:2px solid #174854;padding:12px 0!important;text-align:left}
+ a{color:#111!important;text-decoration:none}
+ p,.intro,.panel p,.card p,.step p,.panel li{font-size:10.5pt!important;line-height:1.4!important;margin-bottom:6px!important}
+ .hero h1{font-size:28pt!important;margin-bottom:6px}
+ h2{font-size:17pt!important;margin-bottom:6px!important}
+ h3,.card h3,.panel h3,.challenge h3,.mini-game h3{font-size:12.5pt!important;margin-bottom:4px!important}
+ .timeline{gap:4px!important;margin-top:8px!important}
+ .step{padding:6px 10px!important;grid-template-columns:30px 1fr!important}
+ .stepnum{font-size:16pt!important}
+ .step p{margin:0!important}
+ .phrase{padding:5px 10px!important;font-size:10.5pt!important}
+ .swap{margin:4px 0!important;gap:6px!important}
+ .mini-game .phrase{margin-top:4px!important}
+ .card{padding:10px!important}
+ .grid{gap:8px!important;margin-top:8px!important}
+ .callout,.quote{font-size:12.5pt!important;margin:10px 0!important}
+ .safety{margin:10px 0!important}
+ .mini-game{margin-top:10px!important}
+ .challenge{margin-top:10px!important}
+ .options{gap:4px!important;margin-top:6px!important}
+ .option,.big-choice button{padding:5px 10px!important;font-size:10.5pt!important}
+ .big-choice{gap:6px!important;margin-top:6px!important}
+ .big-choice button::before{content:"☐  "}
+ .modlist li{padding:3px 0!important;font-size:10.5pt!important}
+ .brandrow{gap:4px!important}.brand{padding:2px 8px!important;font-size:9pt!important}
+ .quiz-card{padding:8px 12px!important;margin:6px 0!important}
+ .quiz-card legend{font-size:11.5pt!important;margin-bottom:2px!important}
+ .quiz-card label{font-size:10.5pt!important}
+ .journey a{padding:6px 10px!important;font-size:10.5pt!important}
+ main section{padding:10px 0!important}
+}
+.cheat ul{margin:8px 0 0;padding-left:18px}.cheat li{font-size:15px;margin:4px 0}
+@media print{.cheat{grid-template-columns:1fr 1fr 1fr!important}.cheat li{font-size:10.5pt!important;margin:2px 0}}
 </style>
 </head>
 <body>
 <header class="hero">
   <span class="eyebrow">Rally Training</span>
   <h1>Selling at Rally</h1>
-  <p class="lede">Nobody books a court because they're hungry. That's where we come in.</p>
-  <div class="hook">Selling isn't about being pushy. It's about being prepared, present, specific, and making it effortless for a guest to say yes.</div>
+  <p class="lede">Rally is an unconventional dining experience. Guests aren't <strong>only</strong> here to eat and drink. They're here to play, too. That means it's up to us to guide them and let them know that at Rally, most people order.</p>
+  <div class="hook">The good news? Most people are always hungry and thirsty. With good selling techniques, we make ordering feel like a natural part of their Rally experience.</div>
+  <div class="journey">
+    <a href="#s1"><span>1</span>Get them to buy something</a>
+    <a href="#s2"><span>2</span>Find the upsell</a>
+    <a href="#s3"><span>3</span>Get the re-order</a>
+  </div>
+  <div style="text-align:center"><button class="printbtn" onclick="window.print()">🖨 Print this chapter</button></div>
 </header>
 
-<div class="progress-wrap"><div class="progress"><div id="progressBar"></div></div></div>
+<div class="progress-wrap"><div class="progress"><div id="progressBar"></div></div><nav class="chapnav" id="chapnav"><a href="#s1" data-id="s1">Step 1 · Buy Something</a><a href="#s2" data-id="s2">Step 2 · Upsell</a><a href="#s3" data-id="s3">Step 3 · Re-Order</a><a href="#s4" data-id="s4">4 · Respect the Game</a><a href="#s5" data-id="s5">5 · Guest Types</a><a href="#s6" data-id="s6">6 · Sell Responsibly</a><a href="#s7" data-id="s7">7 · Cheat Sheet</a><a href="#quiz" data-id="quiz">Quiz</a></nav></div>
 
 <main>
-<section>
-  <div class="part">Part 1 · Know Your Product</div>
-  <h2>Selling starts with knowing your product.</h2>
-  <p class="intro">You cannot confidently sell something you don't understand. Before you learn <strong>how</strong> to sell at Rally, you need to know <strong>what</strong> you're selling.</p>
-  <div class="grid">
-    <div class="card"><h3>Know what it tastes like</h3><p>Be able to describe our food and drinks in your own words, not just repeat the menu description.</p></div>
-    <div class="card"><h3>Know what you recommend</h3><p>Have favorites you can sell with conviction and explain why you like them.</p></div>
-    <div class="card"><h3>Know the alternatives</h3><p>Be ready with beer, wine, cocktails, coffee, smoothies and non-alcoholic options for different guests.</p></div>
+<section id="s1">
+  <div class="part">Step 1 · Get Them to Buy Something</div>
+  <h2>Getting them to buy is the hardest part.</h2>
+  <p class="intro">Before you can build a check, a guest has to decide to order. At Rally, guests have a lot going on: courts, games, friends. Don't assume they don't want to eat. They just aren't <em>only</em> eating, so it's up to you to <strong>guide them</strong>. Walk them through the menu, let them know most people at Rally order, and let them hear how much you love it.</p>
+  <div class="callout">Start with a drink. A drink is usually the easiest first yes, and once they're spending, everything else gets easier.</div>
+  <h3 style="margin-top:26px">Win the first 30 seconds</h3>
+  <div class="timeline">
+    <div class="step"><div class="stepnum">1</div><div><strong>Greet with warm energy.</strong><p>A real smile. Introduce yourself, learn their names when you can, and ask if it's their first time at Rally.</p></div></div>
+    <div class="step"><div class="stepnum">2</div><div><strong>Walk them through the menu.</strong><p>Don't just hand it over and walk away. Point out a couple of drinks and a couple of shareables that are perfect for the court.</p></div></div>
+    <div class="step"><div class="stepnum">3</div><div><strong>Tell them what's most popular, and share your favorite.</strong><p>Guests love knowing what everyone else loves, and a personal pick is the most convincing recommendation you have.</p></div></div>
+    <div class="step"><div class="stepnum">4</div><div><strong>Talk highly of the menu.</strong><p>Guests need to hear you're excited about the food and drinks. Your enthusiasm is contagious.</p></div></div>
+    <div class="step"><div class="stepnum">5</div><div><strong>Ask every person.</strong><p>Get a drink answer from each guest. Don't let one person answer for the whole group.</p></div></div>
+    <div class="step"><div class="stepnum">6</div><div><strong>Set the plan.</strong><p>“I'll swing back at the end of this game.” Now your next visit feels expected, not intrusive. Then keep your word.</p></div></div>
   </div>
-  <div class="callout">You don't need to memorize a sales pitch. You need to know the product well enough that you don't need one.</div>
   <div class="mini-game">
-    <h3>Test yourself</h3>
-    <p>Could you confidently answer these questions right now?</p>
-    <p><strong>“What's your favorite cocktail?”</strong> &nbsp; <strong>“What's your favorite food item?”</strong> &nbsp; <strong>“I don't drink. What should I get?”</strong></p>
-    <p>If you can't answer without looking at the menu, that's where your selling training starts.</p>
+    <h3>Know your favorites cold</h3>
+    <p>Could you answer these right now, without looking at the menu? <strong>“What's your favorite cocktail?”</strong> &nbsp; <strong>“What's your favorite food item?”</strong> &nbsp; <strong>“I don't drink. What should I get?”</strong></p>
+    <p style="margin:0">Know what things taste like, describe them in your own words, and have a pick for every guest: beer, wine, cocktails, coffee, smoothies and NA options like our NA Spritzes.</p>
+  </div>
+  <div class="mini-game">
+    <h3>Say it like you mean it</h3>
+    <div class="phrase goodphrase">“Can I get a round of beers going before your first game?”</div>
+    <div class="phrase goodphrase" style="margin-top:10px">“Most of our groups grab a round and a couple of shareables for the court.”</div>
+    <div class="phrase goodphrase" style="margin-top:10px">“People come to Rally just for our spicy tuna crispy rice squares.”</div>
+    <div class="phrase goodphrase" style="margin-top:10px">“My favorite is the ___. I get it every shift.”</div>
+    <p style="margin-top:16px"><strong>Keep it true.</strong> Only call something popular, or your favorite, if it really is.</p>
+  </div>
+  <div class="swap"><div class="phrase badphrase">“Here's a menu. Let me know if you want anything.”</div><div class="arrow">→</div><div class="phrase goodphrase">“Let me walk you through a few of our favorites.”</div></div>
+  <div class="mini-game">
+    <h3>Fix the phrase</h3>
+    <p>A guest says, “Just water.” Which response best follows Rally's selling approach?</p>
+    <div class="big-choice">
+      <button onclick="phraseFeedback(this,false)">“Okay, just water.”</button>
+      <button onclick="phraseFeedback(this,true)">“Water for sure. Want a beer or smoothie alongside it?”</button>
+    </div>
+    <div id="phraseResult" class="feedback"></div>
+  </div>
+  <div class="safety" style="background:#fff4e3;border-left-color:var(--orange)"><h3>Be okay with uncomfortable.</h3><p>Even when guests say they're just here to play, you still walk them through the menu. Selling isn't easy. A good salesperson pushes through the awkward moment, because that's how sales are made.</p></div>
+  <div class="challenge" data-answer="2" data-good="Push through the awkward." data-good-text="“Just here to play” isn't a no. Leave the menu, give them two quick reasons to want it, and tell them when you'll be back. That's how sales are made." data-bad="Don't take “just here to play” as a no." data-bad-text="Selling isn't easy, and you have to be okay with feeling uncomfortable. Still walk them through the menu, talk it up, and tell them when you'll be back.">
+    <h3>You make the call</h3>
+    <p>A group checks in for their court and says, “We're just here to play.” What's the best move?</p>
+    <div class="options">
+      <button class="option">“No problem! Have fun out there.”</button>
+      <button class="option">“Let me know if you change your mind.”</button>
+      <button class="option">“No worries! I'm going to put our menu here just in case you get thirsty and want a beer. I do want to say our crispy chicken sandwich is some of the best in Charlotte, and so is our pizza. I'll be back in a few minutes to see if you'd like something to drink.”</button>
+      <button class="option">Leave without saying anything so you don't bother them.</button>
+    </div>
+    <div class="feedback"></div>
   </div>
 </section>
-
-<section>
-  <div class="part">Part 2 · Why We Sell</div>
-  <h2>Selling is hospitality.</h2>
-  <p class="intro">Rally guests arrive thinking about pickleball, friends, competition, or the event they came to attend. Food and drinks happen around that experience. Our job is to notice the opportunity, make a genuine recommendation, and make ordering easy.</p>
-  <div class="grid">
-    <div class="card"><span class="num">THE GUEST</span><h3>A better experience</h3><p>A cold drink between games or food after the last point can turn a court reservation into a full night out.</p></div>
-    <div class="card"><span class="num">YOU</span><h3>A stronger check</h3><p>Thoughtful recommendations build the check and can build your tips.</p></div>
-    <div class="card"><span class="num">RALLY</span><h3>A stronger business</h3><p>Food and beverage revenue supports the venue, courts, and team.</p></div>
+<section id="s2">
+  <div class="part">Step 2 · Build the Check: Find the Upsell</div>
+  <h2>Upselling is your quickest and best way to build your check.</h2>
+  <p class="intro">Once they're spending, find the upsell in a natural way. Every order is a chance to make it better. These techniques have been tried and tested by some of Rally's top sellers. None of them are pushy, and all of them work.</p>
+  <div class="grid tipgrid">
+    <div class="card"><span class="num">TIP 1</span><h3>Ask for their liquor preference</h3><p>Every time someone orders a mixed drink or cocktail, ask if they have a liquor they like, and suggest a higher-tier bottle <strong>by name</strong>.</p><div class="phrase goodphrase">“Vodka soda, love it. Do you like Tito's or Grey Goose?”</div><div class="brandrow"><span class="brand">Tito's</span><span class="brand">Grey Goose</span><span class="brand">Casamigos</span><span class="brand">Woodford Reserve</span><span class="brand">Maker's Mark</span><span class="brand">Hendrick's</span></div></div>
+    <div class="card"><span class="num">TIP 2</span><h3>Offer a choice. Don't say “add.”</h3><p>Guests hear “add” and immediately think “spend more.” Offer the upgrade as a simple choice about how they'd like their food.</p><div class="phrase goodphrase">“Would you like your burger with bacon or avocado?”</div></div>
+    <div class="card"><span class="num">TIP 3</span><h3>Know your mods by heart</h3><p>If you have to look it up in Toast, you won't offer it. Know the options so they come out naturally while you take the order.</p>
+      <ul class="modlist">
+        <li><strong>Burger</strong>: bacon or avocado</li>
+        <li><strong>Breakfast burrito</strong>: an extra egg</li>
+        <li><strong>Nachos</strong>: avocado</li>
+        <li><strong>Crispy chicken sandwich</strong>: fries with it</li>
+      </ul></div>
+    <div class="card"><span class="num">TIP 4</span><h3>Be yourself</h3><p>Be friendly, joke around and genuinely engage. When guests like you, they trust your recommendations.</p></div>
   </div>
-  <div class="callout">Sell like a friend who works here: genuine, excited, confident, and true.</div>
+  <div class="quote">“I never want my guests to feel like I'm trying to sell them something, but rather that I'm helping them have the best experience possible!”<span>One of Rally's top sellers</span></div>
+  <div class="challenge" data-answer="2" data-good="Name the bottle." data-good-text="Asking for their preference and naming a higher-tier liquor turns a well drink into a better one, and it feels like great service, not a pitch." data-bad="Ask for their liquor preference." data-bad-text="Every mixed drink is a chance to suggest a higher-tier bottle by name, like Tito's or Grey Goose.">
+    <h3>You make the call</h3>
+    <p>A guest on court 3 orders a vodka soda. What's the best response?</p>
+    <div class="options">
+      <button class="option">“Got it, I'll be right back.”</button>
+      <button class="option">“Do you want to add a premium vodka? It's a little more.”</button>
+      <button class="option">“Great choice. Do you like Tito's or Grey Goose?”</button>
+      <button class="option">“We have a lot of vodkas. Want me to list them?”</button>
+    </div>
+    <div class="feedback"></div>
+  </div>
 </section>
-
-<section>
-  <div class="part">Part 3 · Read the Court</div>
-  <h2>There are three selling windows.</h2>
-  <p class="intro">Great Captains don't interrupt constantly. They recognize when guests are most open to hearing from them. Click each window.</p>
-  <div class="grid">
-    <div class="card window" onclick="this.classList.toggle('active')"><span class="num">WINDOW 1</span><h3>Before first serve</h3><p>Arrival, check-in and warm-up.</p><div class="reveal"><strong>Your biggest setup opportunity.</strong><p>Build the relationship, get the first drink order from each person, set the check-in plan and plant the food idea.</p></div></div>
-    <div class="card window" onclick="this.classList.toggle('active')"><span class="num">WINDOW 2</span><h3>Between games</h3><p>Water breaks, rotations and natural pauses.</p><div class="reveal"><strong>Fast and specific.</strong><p>Use 10-second check-ins, refill before empty and keep water moving.</p></div></div>
-    <div class="card window" onclick="this.classList.toggle('active')"><span class="num">WINDOW 3</span><h3>After the last point</h3><p>The final game and walk off court.</p><div class="reveal"><strong>The most-missed sale.</strong><p>Guests are hungry, thirsty and finished playing. Invite them to stay and make the next step easy.</p></div></div>
+<section id="s3">
+  <div class="part">Step 3 · Get the Re-Order</div>
+  <h2>The easiest sale is the next one.</h2>
+  <p class="intro">Once a guest has ordered, they've already said yes. Your job now is to stay present so the second round, and the third, feels like the natural thing to do. Check in often. Don't hover.</p>
+  <div class="timeline">
+    <div class="step"><div class="stepnum">1</div><div><strong>Circulate, and never walk empty-handed.</strong><p>Keep moving through your section with water, and clear empties on every pass. A smile and a nod is a check-in too.</p></div></div>
+    <div class="step"><div class="stepnum">2</div><div><strong>Refill before empty.</strong><p>When a drink is getting low, that's your cue. Don't make them come find you.</p></div></div>
+    <div class="step"><div class="stepnum">3</div><div><strong>Offer the next round between games.</strong><p>Use the natural break to make a fast, specific offer for the next game.</p></div></div>
+    <div class="step"><div class="stepnum">4</div><div><strong>Time the food and do the two-bite check.</strong><p>Offer to time food for a break or the end of the session. When it lands, come back after a couple of bites. Make sure it's right, then look for the next order.</p></div></div>
+    <div class="step"><div class="stepnum">5</div><div><strong>Make the last-game pitch.</strong><p>This is the most-missed sale. Guests are hungry, thirsty and done playing. Invite them to stay instead of letting the parking lot make the decision.</p></div></div>
   </div>
-
-  <div class="challenge" data-answer="2">
+  <div class="swap"><div class="phrase badphrase">“Anything else?”</div><div class="arrow">→</div><div class="phrase goodphrase">“Same round again for the next game?”</div></div>
+  <div class="swap"><div class="phrase badphrase">“Ready for the check?”</div><div class="arrow">→</div><div class="phrase goodphrase">“Before you head out, want to grab a pizza? It's perfect after a game.”</div></div>
+  <div class="callout">They've already said yes once. Make the next yes easy.</div>
+  <div class="challenge" data-answer="1" data-good="Make the next yes easy." data-good-text="The game just ended and their drinks are low. A quick, specific offer for the same round is the easiest re-order there is." data-bad="Don't wait for them to ask." data-bad-text="When drinks are low and play has stopped, that's your window. Offer the same round again, fast and specific.">
+    <h3>You make the call</h3>
+    <p>A game just ended and the group's beers are almost empty. What do you say?</p>
+    <div class="options">
+      <button class="option">Nothing. They'll flag you down if they want more.</button>
+      <button class="option">“Nice game! Same round again for the next one?”</button>
+      <button class="option">“Do you guys need anything?”</button>
+      <button class="option">“Here's your check whenever you're ready.”</button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+</section>
+<section id="s4">
+  <div class="part">Part 4 · Respect the Game</div>
+  <h2>Sell smarter, not less.</h2>
+  <div class="safety"><h3>Court safety comes first.</h3><p>Never walk onto an active court or behind a baseline during a point. Wait for play to stop, stay aware of the court, and use natural pauses.</p></div>
+  <p class="intro">Great Captains don't interrupt constantly. They know when guests are most open to hearing from them. Tap each tab.</p>
+  <div class="tabs">
+    <button class="tab active" data-tab="timing">Timing</button>
+    <button class="tab" data-tab="bench">The Bench</button>
+    <button class="tab" data-tab="intensity">Read Intensity</button>
+  </div>
+  <div class="panel active" id="timing"><h3>Learn the rhythm.</h3><p>Before the first serve, between games, water breaks, rotations, stray balls and after the last point. These are your selling windows. Watch the game so you know when one is coming, and keep between-game check-ins to about 10 seconds.</p></div>
+  <div class="panel" id="bench"><h3>Sell to the person who isn't playing.</h3><p>Players waiting to rotate, spectators and organizers are easier to engage because they aren't mid-game.</p></div>
+  <div class="panel" id="intensity"><h3>Read the group.</h3><p>If they're locked into a close game, wait. If they're laughing between points, make the quick offer. The same group can change minute to minute.</p></div>
+  <div class="challenge" data-answer="2" data-good="Wait for the natural pause." data-good-text="Great selling respects the game. When play stops, be quick, confident and specific." data-bad="Respect the game." data-bad-text="Never interrupt a point. Wait for the natural pause, then make a quick, specific offer.">
     <h3>You make the call</h3>
     <p>A group is in a tight game at 9–9. One player's drink is empty. What do you do?</p>
     <div class="options">
@@ -166,97 +395,8 @@ footer{background:var(--teal);color:#fff;padding:40px 6vw;text-align:center;font
     <div class="feedback"></div>
   </div>
 </section>
-
-<section>
-  <div class="part">Part 4 · Break the Barrier</div>
-  <h2>Win the first 30 seconds.</h2>
-  <p class="intro">The greeting determines whether guests see you as part of their experience or an interruption. Your goal is to feel like <strong>their person at Rally</strong>.</p>
-  <div class="timeline">
-    <div class="step"><div class="stepnum">1</div><div><strong>Warm energy.</strong><p>A real smile. Be glad they're here.</p></div></div>
-    <div class="step"><div class="stepnum">2</div><div><strong>Introduce yourself.</strong><p>Give your name and learn theirs when you can.</p></div></div>
-    <div class="step"><div class="stepnum">3</div><div><strong>Get comfortable.</strong><p>Meet them at eye level and ask whether it's their first time.</p></div></div>
-    <div class="step"><div class="stepnum">4</div><div><strong>Recommend, don't recite.</strong><p>Point out a couple of things and lead with one drink and one food item you genuinely like.</p></div></div>
-    <div class="step"><div class="stepnum">5</div><div><strong>Ask every person.</strong><p>Don't let one guest answer for the whole group.</p></div></div>
-    <div class="step"><div class="stepnum">6</div><div><strong>Set the plan.</strong><p>Tell them you'll check in between games so your return feels expected, not intrusive.</p></div></div>
-  </div>
-  <div class="callout">The structure matters more than the script: welcome → name → real recommendation → ask every person → set the check-in plan.</div>
-</section>
-
-<section>
-  <div class="part">Part 5 · Language That Sells</div>
-  <h2>Stop making “no” easy.</h2>
-  <p class="intro">Vague yes-or-no questions create vague no's. Be specific. Offer choices. Make recommendations.</p>
-  <div class="mini-game">
-    <h3>Make it feel like part of Rally</h3>
-    <p>Help guests understand that food and drinks are part of the Rally experience. Natural social proof makes a recommendation feel easy and familiar.</p>
-    <p><strong>Try:</strong></p>
-    <div class="phrase goodphrase">“People love getting [shareable item] for the court. It’s perfect to snack on between games.”</div>
-    <div class="phrase goodphrase" style="margin-top:12px">“Our NA Spritzes are also delicious if you want something fun without alcohol.”</div>
-    <p style="margin-top:16px"><strong>Keep it true.</strong> Never invent popularity or exaggerate what other guests are ordering.</p>
-  </div>
-
-  <div class="swap"><div class="phrase badphrase">“Are you good?”</div><div class="arrow">→</div><div class="phrase goodphrase">“Can I get you started with a beer or a smoothie?”</div></div>
-  <div class="swap"><div class="phrase badphrase">“Do you want anything to drink?”</div><div class="arrow">→</div><div class="phrase goodphrase">“What are we drinking today?”</div></div>
-  <div class="swap"><div class="phrase badphrase">“Do you want to see a food menu?”</div><div class="arrow">→</div><div class="phrase goodphrase">“Have you had our pizza yet? I have a favorite.”</div></div>
-  <div class="swap"><div class="phrase badphrase">“Let me know if you need anything.”</div><div class="arrow">→</div><div class="phrase goodphrase">“I'll swing back at the end of this game.”</div></div>
-  <div class="swap"><div class="phrase badphrase">“Anything else?”</div><div class="arrow">→</div><div class="phrase goodphrase">“Should I get another round going for your next game?”</div></div>
-
-  <div class="mini-game">
-    <h3>Fix the phrase</h3>
-    <p>A guest says, “Just water.” Which response best follows Rally's selling approach?</p>
-    <div class="big-choice">
-      <button onclick="phraseFeedback(this,false)">“Okay, just water.”</button>
-      <button onclick="phraseFeedback(this,true)">“Water for sure. Want a beer or smoothie alongside it?”</button>
-    </div>
-    <div id="phraseResult" class="feedback"></div>
-  </div>
-</section>
-
-<section>
-  <div class="part">Part 6 · Stay Present</div>
-  <h2>Check in often. Don't hover.</h2>
-  <div class="grid">
-    <div class="card"><h3>Circulate</h3><p>Keep moving through your section. Guests should see you even when you aren't stopping.</p></div>
-    <div class="card"><h3>Read the empties</h3><p>A drink getting low is your cue. Don't wait for the guest to hunt you down.</p></div>
-    <div class="card"><h3>Never walk empty-handed</h3><p>Carry water, clear empties and bring what the court needs on every pass.</p></div>
-    <div class="card"><h3>Use eye contact</h3><p>A smile and nod can be a check-in without interrupting play.</p></div>
-    <div class="card"><h3>Commit to your return</h3><p>“I'll be back at the end of this game.” Then keep your word.</p></div>
-    <div class="card"><h3>Two-bite check</h3><p>Once food lands, return after a couple of bites. Catch problems and look for the next opportunity.</p></div>
-  </div>
-</section>
-
-<section>
-  <div class="part">Part 7 · Don't Interrupt the Game</div>
-  <h2>Sell smarter, not less.</h2>
-  <div class="safety"><h3>Court safety comes first.</h3><p>Never walk onto an active court or behind a baseline during a point. Wait for play to stop, stay aware of the court, and use natural pauses.</p></div>
-  <div class="tabs">
-    <button class="tab active" data-tab="timing">Timing</button>
-    <button class="tab" data-tab="permission">Permission</button>
-    <button class="tab" data-tab="bench">The Bench</button>
-    <button class="tab" data-tab="food">Time the Food</button>
-    <button class="tab" data-tab="intensity">Read Intensity</button>
-  </div>
-  <div class="panel active" id="timing"><h3>Learn the rhythm.</h3><p>End of a game. Water break. Rotation. Stray ball. These are selling windows. Watch the game so you know when one is coming.</p></div>
-  <div class="panel" id="permission"><h3>Get permission early.</h3><p>At the greet, tell guests you'll check in between games. Now your later visits feel expected instead of intrusive.</p></div>
-  <div class="panel" id="bench"><h3>Sell to the person who isn't playing.</h3><p>Players waiting to rotate, spectators and organizers are easier to engage because they aren't mid-game.</p></div>
-  <div class="panel" id="food"><h3>Work around the game.</h3><p>Offer to time food for a break or the end of the session. Guests don't have to stop playing, and food is ready when they are.</p></div>
-  <div class="panel" id="intensity"><h3>Read the group.</h3><p>If they're locked into a close game, wait. If they're laughing between points, make the quick offer. The same group can change minute to minute.</p></div>
-
-  <div class="challenge" data-answer="1">
-    <h3>You make the call</h3>
-    <p>You approach between games and the group quickly says, “We're good, thanks.” What's the best move?</p>
-    <div class="options">
-      <button class="option">Keep pitching until somebody orders.</button>
-      <button class="option">Take the no gracefully, handle water/empties, and return at the next natural window.</button>
-      <button class="option">Stop checking on them for the rest of the reservation.</button>
-      <button class="option">Tell them to flag down the bar if they change their mind.</button>
-    </div>
-    <div class="feedback"></div>
-  </div>
-</section>
-
-<section>
-  <div class="part">Part 8 · Know Who You're Selling To</div>
+<section id="s5">
+  <div class="part">Part 5 · Know Who You're Selling To</div>
   <h2>Different guests need different approaches.</h2>
   <div class="tabs">
     <button class="tab guesttab active" data-tab="reservation">Court Groups</button>
@@ -271,38 +411,40 @@ footer{background:var(--teal);color:#fff;padding:40px 6vw;text-align:center;font
   <div class="panel guestpanel" id="spectator"><h3>Spectators & hangers</h3><p>They aren't playing. They have time to eat and drink. Don't overlook them while focusing on the court.</p></div>
   <div class="panel guestpanel" id="corporate"><h3>Corporate & event groups</h3><p>Corporate groups are one of our <strong>biggest selling opportunities</strong>. Guests are often ordering on a <strong>company card</strong>, so the organizer is usually focused on making sure everyone has a great experience rather than keeping every individual order small.</p><p><strong>Keep selling throughout the event.</strong> Suggest another round, replenish food before it runs out, and look for opportunities to add more shareables.</p><p>Work through the organizer, understand the plan, dietary needs and timing, and make their job easy. <strong>Your goal: make the host look like a hero while keeping the group taken care of.</strong></p></div>
 </section>
-
-<section>
-  <div class="part">Part 9 · Responsible Selling</div>
+<section id="s6">
+  <div class="part">Part 6 · Sell Responsibly</div>
   <h2>Trust is worth more than one sale.</h2>
-  <div class="grid">
+  <p class="intro">Selling is hospitality. It gives the guest a better experience, builds your check and your tips, and supports the courts and the team. It only works when guests trust you. Sell like a friend who works here: genuine, excited, confident and true.</p>
+  <div class="grid tipgrid">
+    <div class="card" style="grid-column:1/-1"><h3>Push through vs. take the no</h3><p><strong>“Just here to play”</strong> isn't a no. Keep guiding them. A clear <strong>“No thanks”</strong> to a specific offer is a no. Take it gracefully, handle water and empties, and try again at the next game break. Repeating the same offer right after a clear no is pestering.</p></div>
     <div class="card"><h3>Water always</h3><p>Our guests are exercising. Offer water consistently, especially in the heat.</p></div>
-    <div class="card"><h3>Take “no” gracefully</h3><p>One confident offer is hospitality. Repeating the same offer after a clear no is pestering.</p></div>
-    <div class="card"><h3>Bold and true</h3><p>Never invent scarcity, popularity or claims. Confidence works only when the recommendation is honest.</p></div>
     <div class="card"><h3>Alcohol requires judgment</h3><p>Follow Rally's ID and responsible-service procedures. If a guest appears over-intoxicated, stop offering alcohol and involve a manager.</p></div>
   </div>
-</section>
-
-<section>
-  <div class="part">Part 10 · The Rally Steps of Selling</div>
-  <h2>Every group. Every session.</h2>
-  <div class="timeline">
-    <div class="step"><div class="stepnum">1</div><div><strong>Greet fast.</strong><p>Smile, introduce yourself, welcome the group and connect.</p></div></div>
-    <div class="step"><div class="stepnum">2</div><div><strong>Feature one drink + one food item.</strong><p>Match the recommendation to the moment, weather and group.</p></div></div>
-    <div class="step"><div class="stepnum">3</div><div><strong>Ask every person.</strong><p>Get an individual drink response instead of letting one person answer for everyone.</p></div></div>
-    <div class="step"><div class="stepnum">4</div><div><strong>Set the check-in plan.</strong><p>Tell guests when you'll be back and how to get you sooner.</p></div></div>
-    <div class="step"><div class="stepnum">5</div><div><strong>Plant the food.</strong><p>Offer to time it around their play.</p></div></div>
-    <div class="step"><div class="stepnum">6</div><div><strong>Own the between-game windows.</strong><p>Refill before empty. Water always. Make fast, specific offers.</p></div></div>
-    <div class="step"><div class="stepnum">7</div><div><strong>Food drop + two-bite check.</strong><p>Make sure everything is right and look for the next opportunity.</p></div></div>
-    <div class="step"><div class="stepnum">8</div><div><strong>Make the last-game pitch.</strong><p>Invite them to stay instead of letting the parking lot make the decision.</p></div></div>
-    <div class="step"><div class="stepnum">9</div><div><strong>Meaningful goodbye.</strong><p>Use names when you know them, thank them and invite them back.</p></div></div>
+  <div class="challenge" data-answer="1" data-good="Take the no, keep the service." data-good-text="A clear no to a specific offer means let it go for now. Keep taking care of them and try again at the next natural break." data-bad="That's a clear no." data-bad-text="Push through “just here to play,” but take a clear “no thanks” gracefully. Handle water and empties, and come back at the next game break.">
+    <h3>You make the call</h3>
+    <p>You offer a round between games and the group says, “We're good, thanks.” What's the best move?</p>
+    <div class="options">
+      <button class="option">Keep pitching until somebody orders.</button>
+      <button class="option">Take the no gracefully, handle water and empties, and return at the next natural break.</button>
+      <button class="option">Stop checking on them for the rest of the reservation.</button>
+      <button class="option">Tell them to flag down the bar if they change their mind.</button>
+    </div>
+    <div class="feedback"></div>
   </div>
 </section>
-
-<section>
+<section id="s7">
+  <div class="part">Part 7 · Cheat Sheet</div>
+  <h2>Every group. Every session.</h2>
+  <div class="grid cheat">
+    <div class="card"><span class="num">STEP 1</span><h3>Get them to buy something</h3><ul><li>Greet, introduce yourself</li><li>Start with a drink</li><li>Walk the menu: popular + your favorite</li><li>Ask every person</li><li>Tell them when you'll be back</li></ul></div>
+    <div class="card"><span class="num">STEP 2</span><h3>Find the upsell</h3><ul><li>Name the bottle</li><li>Offer a choice, never “add”</li><li>Know your mods</li><li>Be yourself</li></ul></div>
+    <div class="card"><span class="num">STEP 3</span><h3>Get the re-order</h3><ul><li>Refill before empty</li><li>“Same round again?”</li><li>Two-bite check</li><li>Last-game pitch</li></ul></div>
+  </div>
+</section>
+<section id="quiz">
   <div class="part">Final · Knowledge Check</div>
   <h2>Can you sell the Rally way?</h2>
-  <p class="intro">Choose the best answer. You need 8/10 to pass.</p>
+  <p class="intro">Choose the best answer. You need 12/14 to pass.</p>
   <form id="quiz">
     <fieldset class="quiz-card"><legend>1. Why is “Are you good?” a weak selling question?</legend>
       <label><input type="radio" name="q1" value="a"> It's rude.</label>
@@ -354,13 +496,33 @@ footer{background:var(--teal);color:#fff;padding:40px 6vw;text-align:center;font
       <label><input type="radio" name="q10" value="b"> Waiting until guests ask for something.</label>
       <label><input type="radio" name="q10" value="c"> Reading the guest, making genuine specific recommendations, and making it easy to say yes.</label>
     </fieldset>
+    <fieldset class="quiz-card"><legend>11. A guest orders a margarita. What's the top-seller move?</legend>
+      <label><input type="radio" name="q11" value="a"> Ring it in with the well tequila. They didn't ask for anything else.</label>
+      <label><input type="radio" name="q11" value="b"> Ask if they have a tequila they like and suggest one by name, like Casamigos.</label>
+      <label><input type="radio" name="q11" value="c"> Tell them the premium tequila costs more and ask if they still want it.</label>
+    </fieldset>
+    <fieldset class="quiz-card"><legend>12. Which way of offering a burger upgrade works best?</legend>
+      <label><input type="radio" name="q12" value="a"> “Would you like your burger with bacon or avocado?”</label>
+      <label><input type="radio" name="q12" value="b"> “Do you want to add anything to that? It's extra.”</label>
+      <label><input type="radio" name="q12" value="c"> “Let me check Toast to see what we can add.”</label>
+    </fieldset>
+    <fieldset class="quiz-card"><legend>13. A group says they're just here to play. What gives you the best shot at a first order?</legend>
+      <label><input type="radio" name="q13" value="a"> Say “No problem!” and leave them alone so it isn't awkward.</label>
+      <label><input type="radio" name="q13" value="b"> Wait until they ask for something.</label>
+      <label><input type="radio" name="q13" value="c"> Push through the awkward: leave the menu, talk up a couple of favorites and tell them when you'll be back.</label>
+    </fieldset>
+    <fieldset class="quiz-card"><legend>14. A game just ended and the group's drinks are almost empty. What's the best re-order move?</legend>
+      <label><input type="radio" name="q14" value="a"> “Same round again for the next game?”</label>
+      <label><input type="radio" name="q14" value="b"> Wait for them to flag you down.</label>
+      <label><input type="radio" name="q14" value="c"> Bring the check so they can settle up.</label>
+    </fieldset>
     <button type="button" class="submit" onclick="gradeQuiz()">Check my score</button>
     <div class="score" id="score"></div>
   </form>
 </section>
 </main>
 
-<footer><strong>The Rally standard:</strong> Be present. Read the court. Recommend with confidence. Ask every person. Make it easy. Never be pushy.</footer>
+<footer><strong>The Rally standard:</strong> Be present. Read the court. Recommend with confidence. Name the bottle. Know your mods. Ask every person. Make it easy. Never be pushy.</footer>
 
 <script>
 const challenges=document.querySelectorAll('.challenge');
@@ -374,11 +536,11 @@ challenges.forEach(c=>{
     if(i===answer){
       o.classList.add('correct');
       fb.classList.add('good');
-      fb.innerHTML='<span class="feedback-title">✓ Nice work</span><span class="feedback-key">Wait for the natural pause.</span><br>Great selling respects the game. When play stops, be quick, confident and specific.';
+      fb.innerHTML=c.dataset.good ? '<span class="feedback-title">✓ Nice work</span><span class="feedback-key">'+c.dataset.good+'</span><br>'+c.dataset.goodText : '<span class="feedback-title">✓ Nice work</span><span class="feedback-key">Wait for the natural pause.</span><br>Great selling respects the game. When play stops, be quick, confident and specific.';
     } else {
       o.classList.add('wrong'); opts[answer].classList.add('correct');
       fb.classList.add('bad');
-      fb.innerHTML='<span class="feedback-title">Not quite</span><span class="feedback-key">Respect the game and use the natural selling window.</span><br>Stay present without pestering, then make a quick, specific offer when the moment is right.';
+      fb.innerHTML=c.dataset.bad ? '<span class="feedback-title">Not quite</span><span class="feedback-key">'+c.dataset.bad+'</span><br>'+c.dataset.badText : '<span class="feedback-title">Not quite</span><span class="feedback-key">Respect the game and use the natural selling window.</span><br>Stay present without pestering, then make a quick, specific offer when the moment is right.';
     }
     fb.classList.add('show');
   }));
@@ -407,7 +569,7 @@ document.querySelectorAll('.guesttab').forEach(b=>b.addEventListener('click',()=
  b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
 }));
 
-const key={q1:'b',q2:'c',q3:'b',q4:'b',q5:'c',q6:'a',q7:'b',q8:'b',q9:'b',q10:'c'};
+const key={q1:'b',q2:'c',q3:'b',q4:'b',q5:'c',q6:'a',q7:'b',q8:'b',q9:'b',q10:'c',q11:'b',q12:'a',q13:'c',q14:'a'};
 function gradeQuiz(){
  let score=0;
  Object.entries(key).forEach(([q,a])=>{
@@ -422,17 +584,26 @@ function gradeQuiz(){
  });
  const box=document.getElementById('score');
  box.classList.add('show');
- box.innerHTML=score>=8
-   ? `You scored ${score}/10. <br>Pass — you’re ready to sell the Rally way.`
-   : `You scored ${score}/10. <br>Review the training and try again. The passing score is 8/10.`;
+ box.innerHTML=score>=12
+   ? `You scored ${score}/14. <br>Pass — you’re ready to sell the Rally way.`
+   : `You scored ${score}/14. <br>Review the training and try again. The passing score is 12/14.`;
  box.scrollIntoView({behavior:'smooth',block:'center'});
- if(window.parent!==window) window.parent.postMessage({rallyQuiz:true,title:document.title,score:score,total:10},window.location.origin);
+ if(window.parent!==window) window.parent.postMessage({rallyQuiz:true,title:document.title,score:score,total:14},window.location.origin);
 }
 window.addEventListener('scroll',()=>{
  const h=document.documentElement;
  const pct=(h.scrollTop/(h.scrollHeight-h.clientHeight))*100;
  document.getElementById('progressBar').style.width=pct+'%';
 });
+
+(function(){
+ const links=[...document.querySelectorAll('#chapnav a')];
+ const byId={}; links.forEach(a=>byId[a.dataset.id]=a);
+ function setOn(id){links.forEach(a=>a.classList.toggle('on',a.dataset.id===id));const a=byId[id];if(a){const n=document.getElementById('chapnav');n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.clientWidth/2,behavior:'smooth'});}}
+ const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)setOn(e.target.id);});},{rootMargin:'-35% 0px -60% 0px'});
+ document.querySelectorAll('main section[id]').forEach(sec=>io.observe(sec));
+ setOn('s1');
+})();
 </script>
 </body>
 </html>
