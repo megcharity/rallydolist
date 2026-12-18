@@ -132,7 +132,7 @@
       for (const [k, v] of Object.entries(saved || {})) {
         if (k in pending || state.data[k] === v) continue;
         state.data[k] = v;
-        if (/_count$|_type$|_place$|_sent_|^final_/.test(k)) layoutChanged = true;
+        if (/_count$|_type$|_place$|_rain$|_sent_|^final_/.test(k)) layoutChanged = true;
         const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`);
         if (el && el !== document.activeElement) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
       }
@@ -210,12 +210,14 @@
       { id: 'issues', text: 'After: Let the manager know of any maintenance or cleanliness issues' },
     ];
     const isIndoor = (p, i, d = state.data) => d[`${p}_pk${i}_place`] === 'Indoor';
+    // An outdoor program can be marked rained out: notes only, no player counts, no running checklist.
+    const isRainedOut = (p, i, d = state.data) => d[`${p}_pk${i}_place`] === 'Outdoor' && d[`${p}_pk${i}_rain`] === true;
     const progCount = (p, d = state.data) => Math.max(0, Math.min(MAX_PROGRAMS, parseInt(d[`${p}_prog_count`], 10) || 0));
-    // The running (outdoor) checklist applies unless every program this shift is indoor.
+    // The running (outdoor) checklist applies unless every program this shift is indoor or rained out.
     function needsRunningChecklist(p, d = state.data) {
       const n = progCount(p, d);
       if (!n) return true;
-      for (let i = 1; i <= n; i++) if (!isIndoor(p, i, d)) return true;
+      for (let i = 1; i <= n; i++) if (!isIndoor(p, i, d) && !isRainedOut(p, i, d)) return true;
       return false;
     }
     function indoorChecklist(p, i) {
@@ -223,6 +225,10 @@
         const k = `${p}_pk${i}_in_${it.id}`;
         return `<label class="check-item"><input type="checkbox" data-k="${k}" ${val(k) === true ? 'checked' : ''} ${locked() ? 'disabled' : ''} onchange="setVal('${k}',this.checked)"><span>${esc(it.text)}</span></label>`;
       }).join('')}</div></div>`;
+    }
+    function rainToggle(p, i) {
+      const k = `${p}_pk${i}_rain`, on = val(k) === true;
+      return `<div class="field"><label>Weather</label><label class="check-item" style="margin:0;"><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''} ${locked() ? 'disabled' : ''} onchange="setVal('${k}',this.checked);render()"><span>🌧 Rained out</span></label></div>`;
     }
     function counter(k, label, max, shortLabel) {
       const n = Math.max(0, Math.min(max, parseInt(val(k), 10) || 0));
@@ -237,7 +243,9 @@
         out += `<div class="block"><h3>Program ${i}</h3><div class="grid">
           ${choiceRedraw(`${p}_pk${i}_type`, 'Type of program', PROGRAM_TYPES)}
           ${choiceRedraw(`${p}_pk${i}_place`, 'Indoor or Outdoor?', PROGRAM_PLACES)}
-          ${input(`${p}_pk${i}_name`, isEvent(p, i) ? 'Name of event' : 'Program name', 'text', { ph: isEvent(p, i) ? 'Type the event name' : 'Type the program name' })}
+          ${val(`${p}_pk${i}_place`) === 'Outdoor' ? rainToggle(p, i) : ''}
+          ${isRainedOut(p, i) ? `${input(`${p}_pk${i}_name`, isEvent(p, i) ? 'Name of event' : 'Program name', 'text', { ph: isEvent(p, i) ? 'Type the event name' : 'Type the program name' })}
+          ${area(`${p}_pk${i}_rain_notes`, 'Rain-out notes', { ph: 'When it was called, who made the call, how players were told, refunds or credits, reschedule plans' })}` : `${input(`${p}_pk${i}_name`, isEvent(p, i) ? 'Name of event' : 'Program name', 'text', { ph: isEvent(p, i) ? 'Type the event name' : 'Type the program name' })}
           ${input(`${p}_pk${i}_ranby`, 'Who ran it?', 'text', { ph: 'Name of the person who ran it' })}
           ${input(`${p}_pk${i}_players`, isEvent(p, i) ? 'How many guests' : 'Number of players', 'number')}
           ${isDropIn(p, i) ? `${input(`${p}_pk${i}_first`, 'New players (first time)', 'number')}
@@ -247,7 +255,7 @@
           ${area(`${p}_pk${i}_improve`, 'Improvements')}` : ''}
           ${area(`${p}_pk${i}_notes`, isEvent(p, i) ? 'Other notes' : 'Notes', { ph: 'How it went, standouts, anything to follow up on' })}
           ${area(`${p}_pk${i}_overheard`, 'What did you overhear from the players?<br><em style="font-weight:400;">You are our eyes and ears 👀</em>', { ph: 'Comments, compliments, complaints, requests — anything players said' })}
-          ${isIndoor(p, i) ? indoorChecklist(p, i) : ''}
+          ${isIndoor(p, i) ? indoorChecklist(p, i) : ''}`}
         </div></div>`;
       }
       return out;
@@ -318,7 +326,7 @@
       const n = parseInt(val(`${p}_prog_count`), 10) || 0;
       for (let i = 1; i <= n; i++) {
         if (!PROGRAM_TYPES.includes(val(`${p}_pk${i}_type`))) out.push(`${label} program ${i}: choose the type of program.`);
-        if (!String(val(`${p}_pk${i}_ranby`)).trim()) out.push(`${label} program ${i}: add who ran it.`);
+        if (!isRainedOut(p, i) && !String(val(`${p}_pk${i}_ranby`)).trim()) out.push(`${label} program ${i}: add who ran it.`);
         if (!PROGRAM_PLACES.includes(val(`${p}_pk${i}_place`))) out.push(`${label} program ${i}: choose Indoor or Outdoor.`);
         else if (isIndoor(p, i)) {
           const left = INDOOR_CHECKLIST.filter(it => val(`${p}_pk${i}_in_${it.id}`) !== true).length;
@@ -380,12 +388,19 @@
       const has = v => v !== undefined && v !== null && String(v).trim() !== '';
       const row = (l, v) => has(v) ? `<tr><td style="padding:5px 12px 5px 0;color:#777;vertical-align:top;white-space:nowrap;">${l}</td><td style="padding:5px 0;color:#174854;">${h(v)}</td></tr>` : '';
       const time = t => { if (!has(t)) return ''; const [hh, mm] = String(t).split(':'); const H = +hh; return `${((H + 11) % 12) + 1}:${mm} ${H < 12 ? 'AM' : 'PM'}`; };
-      let totalPrograms = 0, totalPlayers = 0, totalFirst = 0, totalEventSignups = 0;
+      let totalPrograms = 0, totalPlayers = 0, totalFirst = 0, totalEventSignups = 0, totalRained = 0;
       const shiftHtml = (p, title) => {
         if (!hasContent(p)) return '';
         const n = parseInt(d[`${p}_prog_count`], 10) || 0;
         let progs = '';
         for (let i = 1; i <= n; i++) {
+          if (isRainedOut(p, i, d)) {
+            totalRained++;
+            const rtags = [d[`${p}_pk${i}_type`], 'Outdoor', '🌧 Rained out'].filter(has).map(h).join(' · ');
+            progs += `<div style="padding:9px 12px;margin:6px 0;background:#eef2f4;border-left:3px solid #6b7f86;"><span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4d6168;">${rtags}</span> <strong>${h(d[`${p}_pk${i}_name`] || 'Program ' + i)}</strong>
+              ${has(d[`${p}_pk${i}_rain_notes`]) ? `<div style="margin-top:4px;font-size:12px;"><em>Rain-out notes:</em> ${h(d[`${p}_pk${i}_rain_notes`])}</div>` : '<div style="margin-top:4px;font-size:12px;color:#999;">No rain-out notes</div>'}</div>`;
+            continue;
+          }
           const players = parseInt(d[`${p}_pk${i}_players`], 10) || 0;
           const dropIn = isDropIn(p, i, d);
           const first = dropIn ? (parseInt(d[`${p}_pk${i}_first`], 10) || 0) : 0;
@@ -446,7 +461,7 @@
             <h1 style="margin:8px 0;font-size:24px;font-weight:500;">🏓 Pickle Champs Report</h1>
             <div>${h(prettyDate(date))} · sent by ${h(sentBy)}</div>
           </header>
-          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> new at drop-ins${totalEventSignups ? ` · <strong>${totalEventSignups}</strong> signed up from events` : ''}</section>
+          <section style="padding:14px 24px;background:#fdebe1;text-align:center;font-size:14px;"><strong>${totalPrograms}</strong> program${totalPrograms === 1 ? '' : 's'} · <strong>${totalPlayers}</strong> player${totalPlayers === 1 ? '' : 's'} · <strong>${totalFirst}</strong> new at drop-ins${totalEventSignups ? ` · <strong>${totalEventSignups}</strong> signed up from events` : ''}${totalRained ? ` · <strong>${totalRained}</strong> rained out 🌧` : ''}</section>
           ${am}${pm}
         </main></body></html>`;
     }
