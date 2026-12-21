@@ -776,6 +776,9 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .inv-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
 .inv-controls-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
 .inv-week-input{padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--teal);background:#fff;}
+.inv-past-sel{padding:7px 10px;border:1.5px solid var(--navy);border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;color:var(--navy);background:#fff;cursor:pointer;}
+.inv-nocount-note{font-size:12.5px;color:#8a5a00;background:rgba(248,154,28,.12);border:1px solid rgba(248,154,28,.35);border-radius:8px;padding:8px 12px;margin:0 0 10px;}
+.inv-nocount-note a{color:var(--navy);font-weight:700;}
 .inv-search{padding:8px 13px;border:1.5px solid var(--border);border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--teal);min-width:180px;background:#fff;}
 .inv-filter-btn{font-family:inherit;font-size:12.5px;font-weight:600;color:rgba(23,72,84,.55);background:#fff;border:1.5px solid var(--border);border-radius:7px;padding:6px 12px;cursor:pointer;}
 .inv-filter-btn.on{background:var(--teal);color:#fff;border-color:var(--teal);}
@@ -10499,6 +10502,20 @@ function renderInvBeverages() {
   if(!rows) rows = `<tr><td colspan="9" style="padding:28px 12px;text-align:center;color:rgba(23,72,84,.45);">No ${INV_GROUPS[invGroup].label} items yet — tap <strong>+ Add Item</strong> to start the list.</td></tr>`;
   const groupTabs = `<div class="inv-group-tabs">${Object.keys(INV_GROUPS).map(g =>
     `<button class="inv-group-tab${g === invGroup ? ' on' : ''}" onclick="invSetGroup('${g}')">${INV_GROUPS[g].label}</button>`).join('')}</div>`;
+  // Distinct days that actually have saved counts for this group (with how
+  // many items were counted that day), so a past day can be picked directly
+  // instead of guessing in the date picker and landing on an empty sheet.
+  const dateCounts = {};
+  histDates.forEach(d => { dateCounts[d] = (dateCounts[d] || 0) + 1; });
+  const countDates = Object.keys(dateCounts).sort();
+  let noCountNote = '';
+  if(countDates.length && !dateCounts[invWeekEnding]) {
+    const before = countDates.filter(d => d < invWeekEnding).pop();
+    const after = countDates.find(d => d > invWeekEnding);
+    const link = d => `<a href="#" onclick="invChangeWeek('${d}');return false;">${fmtCalDate(d)}</a>`;
+    const isToday = invWeekEnding === getTodayStr();
+    noCountNote = `<div class="inv-nocount-note">${isToday ? 'No counts entered yet today.' : `No counts were saved on ${fmtCalDate(invWeekEnding)}.`} ${before || after ? `See the ${[before ? `count before (${link(before)})` : '', after ? `count after (${link(after)})` : ''].filter(Boolean).join(' or ')}.` : ''}</div>`;
+  }
   const histMin = histDates[0] || getTodayStr();
   const histMax = histDates[histDates.length-1] || getTodayStr();
   if(invExportStart === null) invExportStart = histMin;
@@ -10511,7 +10528,10 @@ function renderInvBeverages() {
       <div class="inv-controls-left">
         <input class="inv-week-input" type="date" id="inv-week-input" value="${invWeekEnding}" onchange="invChangeWeek(this.value)"/>
         ${invWeekEnding !== getTodayStr() ? `<span style="font-size:11px;font-weight:700;color:#b87000;background:rgba(248,154,28,.15);padding:4px 9px;border-radius:999px;white-space:nowrap;">Viewing ${fmtCalDate(invWeekEnding)}, not today</span>` : ''}
-        ${(histDates.length && histMax !== invWeekEnding) ? `<span style="font-size:11px;font-weight:600;color:var(--navy);text-decoration:underline;cursor:pointer;white-space:nowrap;" onclick="invChangeWeek('${histMax}')">Last counted ${fmtCalDate(histMax)} — view</span>` : ''}
+        ${countDates.length ? `<select class="inv-past-sel" title="Jump to a day that has saved counts" onchange="if(this.value)invChangeWeek(this.value)">
+          <option value="">📅 Past counts…</option>
+          ${countDates.slice().reverse().map(d => `<option value="${d}"${d === invWeekEnding ? ' selected' : ''}>${fmtCalDate(d)} · ${dateCounts[d]} item${dateCounts[d]===1?'':'s'}</option>`).join('')}
+        </select>` : ''}
         ${INV_SUBTABS.length > 1 ? INV_SUBTABS.map(st => `<button class="inv-filter-btn ${invSectionsOn[st]?'on':''}" data-catfilter="${st}" onclick="invToggleSection('${st}')">${calEsc(INV_SUBTAB_LABEL[st])}</button>`).join('') : ''}
         <button class="inv-filter-btn ${invStatusOn.needsCount?'on':''}" data-filter="needsCount" onclick="invToggleStatus('needsCount')">Needs Count</button>
         <button class="inv-filter-btn ${invStatusOn.flagged?'on':''}" data-filter="flagged" onclick="invToggleStatus('flagged')">Flagged</button>
@@ -10520,6 +10540,7 @@ function renderInvBeverages() {
       </div>
       <button class="inv-add-btn" onclick="openInvItemForm()">+ Add Item</button>
     </div>
+    ${noCountNote}
     <div class="inv-export-row">
       <div class="fg" style="margin-bottom:0;"><label>From</label><input type="date" id="inv-export-start" value="${invExportStart}" onchange="invExportStart=this.value"/></div>
       <div class="fg" style="margin-bottom:0;"><label>To</label><input type="date" id="inv-export-end" value="${invExportEnd}" onchange="invExportEnd=this.value"/></div>
@@ -10542,6 +10563,8 @@ function renderInvBeverages() {
     </div>
   </div>`;
 
+  invRenderedWeek = invWeekEnding;
+
   // datalist for the Add Item form's category field
   const dl = document.getElementById('if-category-list');
   if(dl) dl.innerHTML = catNames.map(c => `<option value="${calEsc(c)}"></option>`).join('');
@@ -10552,6 +10575,7 @@ function renderInvBeverages() {
 }
 
 function invOnCountInput(itemId) {
+  invDirty = true;
   const row = document.querySelector(`#inv-beverages-body tr[data-item-id="${itemId}"]`);
   if(!row) return;
   const item = invItems.find(i => i.id === itemId);
@@ -10609,6 +10633,7 @@ function invApplyFilters() {
 // them), so neither save path ever misses a row the manager already typed
 // into just because it's scrolled off or filtered out right now.
 function invCollectCountWrites() {
+  const wk = invRenderedWeek || invWeekEnding;
   const rows = document.querySelectorAll(`#inv-beverages-body tbody tr[data-item-id]`);
   const writes = [];
   rows.forEach(r => {
@@ -10620,7 +10645,7 @@ function invCollectCountWrites() {
     const sec = (unitsInput && unitsInput.value !== '') ? parseFloat(unitsInput.value) : null;
     const ord = (ordInput && ordInput.value !== '') ? parseFloat(ordInput.value) : null;
     if(cur === null && sec === null && ord === null) return;
-    writes.push({ item_id: itemId, week_ending: invWeekEnding, current_count: cur, secondary_count: sec, order_qty: ord, created_by: currentManagerName() });
+    writes.push({ item_id: itemId, week_ending: wk, current_count: cur, secondary_count: sec, order_qty: ord, created_by: currentManagerName() });
   });
   return writes;
 }
@@ -10677,7 +10702,17 @@ async function saveInvCounts() {
 // Silent (a small status line, not a toast) so it doesn't nag through a
 // long counting session the way the manual Save button's toast can.
 let invAutosaveTimer = null;
+// invDirty: only autosave when someone actually typed — merely opening,
+// re-rendering or switching dates must never write anything (it used to
+// resend the whole sheet, stamping the viewer's name on old counts).
+// invRenderedWeek: the date the inputs on screen belong to. Writes always
+// use this, never invWeekEnding — invChangeWeek() sets the NEW date before
+// re-rendering, so the old sheet's numbers were being saved under the new
+// date (viewing 12/14 then picking 12/7 copied 12/14 over 12/7).
+let invDirty = false;
+let invRenderedWeek = null;
 function invScheduleAutosave() {
+  invDirty = true;
   if(invAutosaveTimer) clearTimeout(invAutosaveTimer);
   invAutosaveTimer = setTimeout(invAutosaveNow, 1500);
 }
@@ -10690,11 +10725,13 @@ function invFlushAutosave() {
 }
 async function invAutosaveNow() {
   invAutosaveTimer = null;
+  if(!invDirty) return;
   // Reads the DOM synchronously, before the first await below — safe to
   // call even from a visibilitychange/unload handler or right before a
   // re-render replaces these inputs, since the values are already
   // captured into a plain array by the time anything else can run.
   const writes = invCollectCountWrites();
+  invDirty = false;
   if(!writes.length) return;
   const status = document.getElementById('inv-autosave-status');
   try {
@@ -10721,6 +10758,7 @@ async function invAutosaveNow() {
     if(status) status.textContent = `Autosaved ${new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}`;
   } catch(e) {
     console.warn('Inventory autosave failed', e);
+    invDirty = true;
     if(status) status.textContent = '⚠ Autosave failed — check connection';
   }
 }
