@@ -7891,7 +7891,7 @@ function calcChecklistCompletion(shiftKey, state) {
 async function fetchSignedOffChecklistRow(shiftKey, dateStr) {
   try {
     const SUPA = window.RALLY_SUPABASE_URL, KEY = window.RALLY_SUPABASE_ANON_KEY;
-    const url = `${SUPA}/rest/v1/rally_checklist?date=eq.${dateStr}&shift=eq.${shiftKey}&signed_off_at=not.is.null&select=shift,manager_name,items,signed_off_at&order=signed_off_at.desc&limit=1`;
+    const url = `${SUPA}/rest/v1/rally_checklist?date=eq.${dateStr}&shift=eq.${shiftKey}&signed_off_at=not.is.null&select=shift,manager_name,items,signed_off_at,photo_urls&order=signed_off_at.desc&limit=1`;
     const res = await fetch(url, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
     const rows = await res.json();
     return Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -8102,6 +8102,19 @@ function buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, clos
       </div>`;
   };
 
+  // Opening photos attached at sign-off. Linked from Supabase storage (not
+  // embedded) so the email stays small; each one opens full size on tap.
+  const photosBlock = row => {
+    const urls = (row && Array.isArray(row.photo_urls) ? row.photo_urls : []).filter(u => /^https:\/\//.test(u));
+    if (!urls.length) return '';
+    return `
+      <div style="margin-top:12px;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0F6E56;margin-bottom:6px;">📸 Opening Photos (${urls.length})</div>
+        ${urls.map(u => `<a href="${u}" target="_blank" style="display:inline-block;margin:0 6px 6px 0;"><img src="${u}" width="160" style="width:160px;max-width:100%;height:auto;border-radius:8px;border:1px solid #e0d8cc;display:block;" alt="Opening photo"></a>`).join('')}
+        <div style="font-size:12px;color:#888;">Tap a photo to see it full size.</div>
+      </div>`;
+  };
+
   // Personal streaks footer — small badges for EVERY manager with a streak
   // record, not just whoever closed tonight (see the section near the
   // bottom of this template). Always shows BOTH current and best/record —
@@ -8255,7 +8268,7 @@ function buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, clos
     : (tlClosingRow ? calcChecklistCompletion('teamlead_closing', tlClosingRow.items || {}) : null);
 
   const openingHtml = openingRow
-    ? submittedSection('Manager Opening', fmtShortDate(dateStr), '#9FE1CB', '#0F6E56', 'manager_opening', openingRow, '🌅✨', walkthroughBadge())
+    ? submittedSection('Manager Opening', fmtShortDate(dateStr), '#9FE1CB', '#0F6E56', 'manager_opening', openingRow, '🌅✨', walkthroughBadge() + photosBlock(openingRow))
     : missingSection('Manager Opening', fmtShortDate(dateStr), '#9FE1CB', '#0F6E56', openingPenaltyNote);
   const closingHtml = closingRow
     ? submittedSection('Manager Closing', fmtShortDate(closingDateStr), '#FAC775', '#854F0B', 'manager_closing', closingRow, '🌙✨')
