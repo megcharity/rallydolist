@@ -1,6 +1,11 @@
 import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, DEFAULT_OPENING, DEFAULT_CLOSING, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
 import { resolveReportDate, reportDateNow } from '../lib/team-lead-dates.mjs';
+import { loadTeamLeads, teamLeadEmail } from '../lib/team-lead-roster.mjs';
+
+// Clean template that honors {{to_email}} with no hardcoded Cc (same one the
+// inventory emails use). The shift report template ignores to_email.
+const EMAILJS_COPY_TEMPLATE_ID = 'template_mau6cu9';
 
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_yuz9zab';
 const EMAILJS_TEMPLATE_ID = process.env.EMAILJS_SHIFT_REPORT_TEMPLATE_ID || 'template_0nxwpkt';
@@ -179,6 +184,67 @@ function reportHtml(data, date, lists = { opening: DEFAULT_OPENING, closing: DEF
     </main></body></html>`;
 }
 
+// Just the closing checklist, emailed to the Team Lead who closed.
+function closingCopyHtml(data, date, lists, name) {
+  const day = new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York',
+  });
+  const checklist = data.team_lead_closing_checklist || {};
+  const items = [...lists.closing, REPORT_SENT_ITEM];
+  const missed = items.filter(({ id }) => !checklist[id]).length;
+  const rows = items.map(({ id, text: label }) => {
+    const done = !!checklist[id];
+    return `<li style="margin:6px 0;${done ? '' : 'color:#a3401f;font-weight:600;'}">${done ? '✓' : '○'} ${html(label)}</li>`;
+  }).join('');
+  const notes = data.pm_shift_notes
+    ? `<section style="padding:0 24px 20px;"><h2 style="margin:0 0 6px;font-size:14px;">Your closing notes</h2><div style="font-size:13px;white-space:pre-wrap;">${html(data.pm_shift_notes)}</div></section>`
+    : '';
+  return `<!doctype html><html><body style="margin:0;background:#f5f0e8;font-family:Arial,sans-serif;color:#174854;">
+    <main style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      <header style="padding:22px;background:#174854;color:#fbf6ed;text-align:center;">
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.7;">Rally Social Club</div>
+        <h1 style="margin:8px 0;font-size:22px;font-weight:500;">Your Closing Checklist</h1>
+        <div>${html(day)} · ${html(name)}</div>
+      </header>
+      <section style="padding:18px 24px;">
+        <div style="font-size:14px;font-weight:600;margin-bottom:8px;color:${missed ? '#a3401f' : '#4e622c'};">${missed ? `${missed} item${missed === 1 ? '' : 's'} not checked off` : 'Every item checked off ✓'}</div>
+        <ul style="padding-left:4px;margin:0;font-size:13px;list-style:none;">${rows}</ul>
+      </section>
+      ${notes}
+      <footer style="padding:14px 24px;background:#f0e9da;font-size:11px;opacity:.75;">Thanks for closing tonight. The full shift report went to the managers.</footer>
+    </main></body></html>`;
+}
+
+// Never throws: the copy is a nice-to-have and must not block the report.
+async function sendClosingCopy(reportData, date, lists, name, serviceKey) {
+  const to = teamLeadEmail(await loadTeamLeads(path => supabaseFetch(path, { serviceKey })), name);
+  if (!to) return '';
+  try {
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_COPY_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          subject: `Your Closing Checklist - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`,
+          message: closingCopyHtml(reportData, date, lists, name),
+          to_email: to,
+        },
+      }),
+    });
+    if (!response.ok) {
+      console.error('Closing checklist copy failed', response.status, await response.text().catch(() => ''));
+      return '';
+    }
+    return name;
+  } catch (error) {
+    console.error('Closing checklist copy failed', error);
+    return '';
+  }
+}
+
 const todayInCharlotte = () => reportDateNow();
 
 async function supabaseFetch(path, { method = 'GET', body, serviceKey } = {}) {
@@ -318,6 +384,7 @@ async function submitSharedReport(request, headers) {
       });
     }
 
+    const lists = await loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey }));
     const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -327,7 +394,7 @@ async function submitSharedReport(request, headers) {
         user_id: EMAILJS_PUBLIC_KEY,
         template_params: {
           subject: `Rally Shift Report - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long' })}`,
-          message: reportHtml(reportData, date, await loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey }))),
+          message: reportHtml(reportData, date, lists),
           to_email: '',
         },
       }),
@@ -353,7 +420,8 @@ async function submitSharedReport(request, headers) {
     if (!Array.isArray(emailMarkRows) || !emailMarkRows.length) {
       throw new Error('Email was sent, but its delivery status could not be saved');
     }
-    return Response.json({ sent: true }, { status: 200, headers });
+    const copySentTo = await sendClosingCopy(reportData, date, lists, pmEntry.name, serviceKey);
+    return Response.json({ sent: true, copySentTo }, { status: 200, headers });
   } catch (error) {
     console.error('Team Lead shift report submission failed', error);
     if (emailLockAcquired && !emailAccepted) {
