@@ -69,7 +69,7 @@ const html = value => String(value ?? '')
   .replaceAll('\n', '<br>');
 const present = value => value !== undefined && value !== null && String(value).trim() !== '' && String(value).trim() !== '—';
 const row = (label, value) => present(value)
-  ? `<tr><td style="padding:6px 12px 6px 0;color:#666;vertical-align:top;">${html(label)}</td><td style="padding:6px 0;color:#174854;vertical-align:top;">${html(value)}</td></tr>`
+  ? `<tr><td width="170" valign="top" style="width:170px;padding:6px 12px 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6b7a7e;">${html(label)}</td><td valign="top" style="padding:6px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#174854;">${html(value)}</td></tr>`
   : '';
 
 function programmingSection(data, prefix) {
@@ -128,17 +128,43 @@ function incidentSection(data, prefix) {
   return content;
 }
 
+// Email layout: Outlook ignores <main>/<header>/<section> and most CSS on
+// them, so everything is nested tables with bgcolor/width attributes.
+const FONT = 'font-family:Arial,Helvetica,sans-serif;';
+function emailShell(title, subtitle, blocks, width = 640) {
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#f5f0e8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f0e8" style="background:#f5f0e8;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:${width}px;max-width:100%;background:#ffffff;border-radius:12px;">
+<tr><td bgcolor="#174854" align="center" style="background:#174854;padding:24px;border-radius:12px 12px 0 0;${FONT}color:#fbf6ed;">
+  <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b9cdd1;">Rally Social Club</div>
+  <div style="margin:8px 0 6px;font-size:24px;color:#fbf6ed;">${title}</div>
+  <div style="font-size:14px;color:#fbf6ed;">${subtitle}</div>
+</td></tr>
+${blocks.filter(Boolean).join('\n')}
+</table>
+</td></tr></table></body></html>`;
+}
+const block = (inner, { bg = '#ffffff', top = true, pad = '20px 24px' } = {}) =>
+  `<tr><td bgcolor="${bg}" style="background:${bg};padding:${pad};${top ? 'border-top:1px solid #e9e3d8;' : ''}${FONT}color:#174854;font-size:14px;">${inner}</td></tr>`;
+const heading = (text, color = '#174854', size = 17) =>
+  `<div style="${FONT}font-size:${size}px;font-weight:bold;color:${color};margin:0 0 10px;">${text}</div>`;
+const checkTable = (items, done, { size = 13, highlight = false } = {}) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map(({ id, text: label }) => {
+    const ok = !!done?.[id];
+    const color = !ok && highlight ? '#a3401f' : '#174854';
+    return `<tr><td width="22" valign="top" style="padding:4px 0;${FONT}font-size:${size}px;color:${ok ? '#4e622c' : '#a3401f'};">${ok ? '✓' : '○'}</td><td valign="top" style="padding:4px 0;${FONT}font-size:${size}px;color:${color};${!ok && highlight ? 'font-weight:bold;' : ''}">${html(label)}</td></tr>`;
+  }).join('')}</table>`;
+
 function shiftSection(data, prefix, title, fields) {
   let rows = '';
   for (const [key, label] of fields) rows += row(label, data[key]);
   const programs = programmingSection(data, prefix);
   const incidents = incidentSection(data, prefix);
-  return `<section style="padding:20px 24px;border-top:1px solid #e9e3d8;">
-    <h2 style="margin:0 0 12px;color:#174854;font-size:17px;">${title}</h2>
-    <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
-    ${programs ? `<h3 style="margin:16px 0 8px;color:#174854;font-size:13px;">Events & programming</h3>${programs}` : ''}
-    ${incidents ? `<h3 style="margin:16px 0 8px;color:#c04020;font-size:13px;">Incidents</h3>${incidents}` : ''}
-  </section>`;
+  if (!rows && !programs && !incidents) return '';
+  return block(`${heading(title)}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${FONT}font-size:14px;">${rows}</table>
+    ${programs ? `<div style="margin:16px 0 6px;font-size:13px;font-weight:bold;color:#174854;">Events &amp; programming</div>${programs}` : ''}
+    ${incidents ? `<div style="margin:16px 0 6px;font-size:13px;font-weight:bold;color:#c04020;">Incidents</div>${incidents}` : ''}`);
 }
 
 function reportHtml(data, date, lists = { opening: DEFAULT_OPENING, closing: DEFAULT_CLOSING }) {
@@ -147,41 +173,26 @@ function reportHtml(data, date, lists = { opening: DEFAULT_OPENING, closing: DEF
   });
   // Team Leads have no Toast back-end access, so no covers/sales/comps here.
   const courts = (Number.parseInt(data.am_court_res, 10) || 0) + (Number.parseInt(data.pm_court_res, 10) || 0);
+  const closer = data._team_lead_pm?.name || data.pm_team_lead || '';
   const stats = [
     ['Court reservations', courts || '—'],
+    ...(closer ? [['Closed by', closer]] : []),
   ];
-  const openingRows = data.team_lead_opening_checklist
-    ? lists.opening.map(({ id, text: label }) =>
-      `<li style="margin:5px 0;">${data.team_lead_opening_checklist[id] ? '✓' : '○'} ${html(label)}</li>`
-    ).join('')
-    : '';
-  const checklistRows = [...lists.closing, REPORT_SENT_ITEM].map(({ id, text: label }) =>
-    `<li style="margin:5px 0;">${data.team_lead_closing_checklist?.[id] ? '✓' : '○'} ${html(label)}</li>`
+  const statCells = stats.map(([label, value]) =>
+    `<td align="center" valign="top" style="padding:4px 8px;${FONT}"><div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#6b8790;">${html(label)}</div><div style="font-size:20px;font-weight:bold;color:#174854;margin-top:4px;">${html(value)}</div></td>`
   ).join('');
-  return `<!doctype html><html><body style="margin:0;background:#f5f0e8;font-family:Arial,sans-serif;color:#174854;">
-    <main style="max-width:640px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;">
-      <header style="padding:24px;background:#174854;color:#fbf6ed;text-align:center;">
-        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.7;">Rally Social Club</div>
-        <h1 style="margin:8px 0;font-size:25px;font-weight:500;">Daily Shift Report</h1>
-        <div>${html(day)}</div>
-      </header>
-      <section style="padding:16px 24px;background:#f0e9da;">
-        <h2 style="margin:0 0 12px;font-size:13px;">Day summary</h2>
-        <table width="100%" cellpadding="5" cellspacing="0"><tr>
-          ${stats.map(([label, value]) => `<td align="center"><div style="font-size:10px;text-transform:uppercase;opacity:.65;">${label}</div><strong>${html(value)}</strong></td>`).join('')}
-        </tr></table>
-      </section>
-      ${shiftSection(data, 'am', 'AM Shift', AM_FIELDS)}
-      ${shiftSection(data, 'pm', 'PM Shift', PM_FIELDS)}
-      ${openingRows ? `<section style="padding:18px 24px;border-top:1px solid #e9e3d8;">
-        <h2 style="margin:0 0 8px;font-size:14px;">Team Lead Opening Checklist</h2>
-        <ul style="padding-left:20px;margin:0;font-size:12px;">${openingRows}</ul>
-      </section>` : ''}
-      <section style="padding:18px 24px;border-top:1px solid #e9e3d8;">
-        <h2 style="margin:0 0 8px;font-size:14px;">Team Lead Closing Checklist</h2>
-        <ul style="padding-left:20px;margin:0;font-size:12px;">${checklistRows}</ul>
-      </section>
-    </main></body></html>`;
+  const closingItems = [...lists.closing, REPORT_SENT_ITEM];
+  return emailShell('Daily Shift Report', html(day), [
+    block(`<div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#6b8790;margin-bottom:8px;">Day summary</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${statCells}</tr></table>`, { bg: '#f0e9da', top: false, pad: '16px 24px' }),
+    shiftSection(data, 'am', 'AM Shift', AM_FIELDS),
+    shiftSection(data, 'pm', 'PM Shift', PM_FIELDS),
+    data.team_lead_opening_checklist
+      ? block(`${heading('Team Lead Opening Checklist', '#174854', 15)}${checkTable(lists.opening, data.team_lead_opening_checklist)}`)
+      : '',
+    block(`${heading('Team Lead Closing Checklist', '#174854', 15)}${checkTable(closingItems, data.team_lead_closing_checklist)}`),
+    `<tr><td style="height:12px;line-height:12px;font-size:0;border-radius:0 0 12px 12px;">&nbsp;</td></tr>`,
+  ]);
 }
 
 // Just the closing checklist, emailed to the Team Lead who closed.
@@ -192,27 +203,12 @@ function closingCopyHtml(data, date, lists, name) {
   const checklist = data.team_lead_closing_checklist || {};
   const items = [...lists.closing, REPORT_SENT_ITEM];
   const missed = items.filter(({ id }) => !checklist[id]).length;
-  const rows = items.map(({ id, text: label }) => {
-    const done = !!checklist[id];
-    return `<li style="margin:6px 0;${done ? '' : 'color:#a3401f;font-weight:600;'}">${done ? '✓' : '○'} ${html(label)}</li>`;
-  }).join('');
-  const notes = data.pm_shift_notes
-    ? `<section style="padding:0 24px 20px;"><h2 style="margin:0 0 6px;font-size:14px;">Your closing notes</h2><div style="font-size:13px;white-space:pre-wrap;">${html(data.pm_shift_notes)}</div></section>`
-    : '';
-  return `<!doctype html><html><body style="margin:0;background:#f5f0e8;font-family:Arial,sans-serif;color:#174854;">
-    <main style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;">
-      <header style="padding:22px;background:#174854;color:#fbf6ed;text-align:center;">
-        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.7;">Rally Social Club</div>
-        <h1 style="margin:8px 0;font-size:22px;font-weight:500;">Your Closing Checklist</h1>
-        <div>${html(day)} · ${html(name)}</div>
-      </header>
-      <section style="padding:18px 24px;">
-        <div style="font-size:14px;font-weight:600;margin-bottom:8px;color:${missed ? '#a3401f' : '#4e622c'};">${missed ? `${missed} item${missed === 1 ? '' : 's'} not checked off` : 'Every item checked off ✓'}</div>
-        <ul style="padding-left:4px;margin:0;font-size:13px;list-style:none;">${rows}</ul>
-      </section>
-      ${notes}
-      <footer style="padding:14px 24px;background:#f0e9da;font-size:11px;opacity:.75;">Thanks for closing tonight. The full shift report went to the managers.</footer>
-    </main></body></html>`;
+  return emailShell('Your Closing Checklist', `${html(day)} · ${html(name)}`, [
+    block(`<div style="font-size:15px;font-weight:bold;margin-bottom:10px;color:${missed ? '#a3401f' : '#4e622c'};">${missed ? `${missed} item${missed === 1 ? '' : 's'} not checked off` : 'Every item checked off ✓'}</div>
+      ${checkTable(items, checklist, { size: 14, highlight: true })}`, { top: false }),
+    data.pm_shift_notes ? block(`${heading('Your closing notes', '#174854', 14)}<div style="font-size:14px;">${html(data.pm_shift_notes)}</div>`) : '',
+    block('Thanks for closing tonight. The full shift report went to the managers.', { bg: '#f0e9da', pad: '14px 24px' }),
+  ], 560);
 }
 
 // Never throws: the copy is a nice-to-have and must not block the report.
