@@ -10482,12 +10482,12 @@ function renderInvBeverages() {
         const orderCell = isPaused
           ? `<span class="inv-paused-note" title="Paused for the season — excluded from the order list">Paused</span>`
           : caseTracked
-            ? `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="1" min="0" value="${ordVal}" oninput="invScheduleAutosave()" onblur="invFlushAutosave()"/>`
+            ? `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="1" min="0" value="${ordVal}" oninput="invScheduleAutosave(${it.id})" onblur="invFlushAutosave()"/>`
             : unitTracked
-              ? `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="1" min="0" value="${ordVal}" oninput="invScheduleAutosave()" onblur="invFlushAutosave()"/>`
+              ? `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="1" min="0" value="${ordVal}" oninput="invScheduleAutosave(${it.id})" onblur="invFlushAutosave()"/>`
             : kegTracked
               ? (curVal === '' ? dash : (kegOrderQty > 0 ? `<span style="color:#c0491f;font-weight:700;" title="At or below half a keg short of par ${it.par} — order ${kegOrderQty}">Order ${kegOrderQty}</span>` : `<span style="color:rgba(23,72,84,.35);" title="Within half a keg of par — no order needed yet">0</span>`))
-              : `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="0.1" min="0" value="${ordVal}" oninput="invScheduleAutosave()" onblur="invFlushAutosave()"/>`;
+              : `<input class="inv-order-input" id="inv-order-${it.id}" type="number" step="0.1" min="0" value="${ordVal}" oninput="invScheduleAutosave(${it.id})" onblur="invFlushAutosave()"/>`;
         const vendorCell = it.vendor
           ? `<span class="inv-vendor-val" title="Click to change the vendor" onclick="openInvItemForm(${it.id})">${calEsc(it.vendor)}</span>`
           : `<span class="inv-vendor-val inv-vendor-unset" title="Click to set a vendor" onclick="openInvItemForm(${it.id})">+ Set vendor</span>`;
@@ -10589,6 +10589,7 @@ function renderInvBeverages() {
 
 function invOnCountInput(itemId) {
   invDirty = true;
+  invDirtyIds.add(itemId);
   const row = document.querySelector(`#inv-beverages-body tr[data-item-id="${itemId}"]`);
   if(!row) return;
   const item = invItems.find(i => i.id === itemId);
@@ -10645,27 +10646,36 @@ function invApplyFilters() {
 // hidden by the active filters (filtering only hides rows, never removes
 // them), so neither save path ever misses a row the manager already typed
 // into just because it's scrolled off or filtered out right now.
-function invCollectCountWrites() {
+// onlyIds: just the items someone typed in. Saves NEVER resend the whole
+// sheet — on 2026-12-21 a page left open on old numbers re-saved all 109
+// items over a real count. Now a save can only ever touch the boxes the
+// person actually changed; an edited row that was cleared saves as blank.
+function invCollectCountWrites(onlyIds) {
   const wk = invRenderedWeek || invWeekEnding;
   const rows = document.querySelectorAll(`#inv-beverages-body tbody tr[data-item-id]`);
   const writes = [];
   rows.forEach(r => {
     const itemId = parseInt(r.dataset.itemId, 10);
+    if(!onlyIds || !onlyIds.has(itemId)) return;
     const curInput = r.querySelector('.inv-count-input');
     const unitsInput = r.querySelector('.inv-units-input'); // case-tracked rows only
     const ordInput = document.getElementById('inv-order-'+itemId); // null for kegs
     const cur = curInput.value === '' ? null : parseFloat(curInput.value);
     const sec = (unitsInput && unitsInput.value !== '') ? parseFloat(unitsInput.value) : null;
     const ord = (ordInput && ordInput.value !== '') ? parseFloat(ordInput.value) : null;
-    if(cur === null && sec === null && ord === null) return;
+    if(cur === null && sec === null && ord === null && !invCountFor(itemId, wk)) return;
     writes.push({ item_id: itemId, week_ending: wk, current_count: cur, secondary_count: sec, order_qty: ord, created_by: currentManagerName() });
   });
   return writes;
 }
 
 async function saveInvCounts() {
-  const writes = invCollectCountWrites();
-  if(!writes.length) { showToast('Nothing to save'); return; }
+  if(invAutosaveTimer) { clearTimeout(invAutosaveTimer); invAutosaveTimer = null; }
+  const sentIds = new Set(invDirtyIds);
+  const writes = invCollectCountWrites(sentIds);
+  if(!writes.length) { showToast('All counts are saved ✓'); return; }
+  sentIds.forEach(id => invDirtyIds.delete(id));
+  invDirty = invDirtyIds.size > 0;
   try {
     // on_conflict=item_id,week_ending is mandatory here, not optional —
     // without it, resolution=merge-duplicates has nothing telling it WHICH
@@ -10692,6 +10702,7 @@ async function saveInvCounts() {
     showToast(`Saved ${writes.length} count${writes.length===1?'':'s'} ✓`);
   } catch(e) {
     console.warn('Inventory count save failed', e);
+    sentIds.forEach(id => invDirtyIds.add(id)); invDirty = true;
     showToast('⚠ Save failed — check connection');
   }
 }
@@ -10723,9 +10734,11 @@ let invAutosaveTimer = null;
 // re-rendering, so the old sheet's numbers were being saved under the new
 // date (viewing 12/14 then picking 12/7 copied 12/14 over 12/7).
 let invDirty = false;
+let invDirtyIds = new Set(); // item ids typed in since the last save
 let invRenderedWeek = null;
-function invScheduleAutosave() {
+function invScheduleAutosave(itemId) {
   invDirty = true;
+  if(itemId != null) invDirtyIds.add(itemId);
   if(invAutosaveTimer) clearTimeout(invAutosaveTimer);
   invAutosaveTimer = setTimeout(invAutosaveNow, 1500);
 }
@@ -10743,8 +10756,10 @@ async function invAutosaveNow() {
   // call even from a visibilitychange/unload handler or right before a
   // re-render replaces these inputs, since the values are already
   // captured into a plain array by the time anything else can run.
-  const writes = invCollectCountWrites();
+  const sentIds = new Set(invDirtyIds);
+  const writes = invCollectCountWrites(sentIds);
   invDirty = false;
+  invDirtyIds.clear();
   if(!writes.length) return;
   const status = document.getElementById('inv-autosave-status');
   try {
@@ -10771,11 +10786,18 @@ async function invAutosaveNow() {
     if(status) status.textContent = `Autosaved ${new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}`;
   } catch(e) {
     console.warn('Inventory autosave failed', e);
+    sentIds.forEach(id => invDirtyIds.add(id));
     invDirty = true;
     if(status) status.textContent = '⚠ Autosave failed — check connection';
   }
 }
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') invFlushAutosave(); });
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden') { invFlushAutosave(); return; }
+  // Coming back to a page that sat open (another day, another device's
+  // edits): reload the latest numbers so nobody types over a stale sheet.
+  const tab = document.getElementById('mgr-tab-inventory');
+  if(tab && tab.style.display !== 'none' && !invDirtyIds.size && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#inv-beverages-body'))) invOpenTab();
+});
 window.addEventListener('beforeunload', invFlushAutosave);
 
 function openInvItemForm(id) {
