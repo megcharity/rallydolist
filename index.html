@@ -8012,6 +8012,20 @@ async function fetchLatestManagerScore(shiftDateStr) {
   } catch (e) { console.warn(`Could not fetch manager score for ${shiftDateStr}`, e); return null; }
 }
 
+// Team Leads who closed (shared-code Team Lead page) in the last 60 days.
+// They aren't app managers, but their closes get a walkthrough grade, so
+// they belong on the email's Team Scorecard alongside the managers.
+async function fetchRecentTeamLeadClosers() {
+  try {
+    const SUPA = window.RALLY_SUPABASE_URL, KEY = window.RALLY_SUPABASE_ANON_KEY;
+    const since = new Date(); since.setDate(since.getDate() - 60);
+    const url = `${SUPA}/rest/v1/rally_checklist?shift=eq.teamlead_closing&signed_off_at=not.is.null&date=gte.${since.toISOString().slice(0,10)}&select=manager_name`;
+    const res = await fetch(url, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+    const rows = await res.json();
+    return Array.isArray(rows) ? [...new Set(rows.map(r => r.manager_name).filter(n => n && n !== 'Team Lead'))] : [];
+  } catch (e) { console.warn('Could not fetch Team Lead closers', e); return []; }
+}
+
 // Per-manager letter grade, averaged across their last 60 walkthrough scores —
 // same source data and thresholds as the Scorecard tab's per-manager cards
 // (renderScorecard()), reused here so the Daily Checklist Report's grades
@@ -8043,7 +8057,7 @@ async function fetchManagerGrades() {
 // pieces of data plus the walkthrough grade all definitely exist). Each
 // section gets its own short date label since Opening and Closing now
 // legitimately refer to two different calendar dates.
-function buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, closingRow, streakInfo, walkthroughScore, closingPenaltyExtraFields, personalStreaks, managerGrades, tlOpeningRow, tlClosingRow) {
+function buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, closingRow, streakInfo, walkthroughScore, closingPenaltyExtraFields, personalStreaks, managerGrades, tlOpeningRow, tlClosingRow, tlClosers) {
   streakInfo = streakInfo || { current: 0, record: 0, isNewRecord: false, streakBroken: false, brokenStreakLength: 0 };
   const dateObj = new Date(dateStr + 'T12:00:00');
   const dayName = dateObj.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
@@ -8149,7 +8163,7 @@ function buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, clos
     // Restricted to the active rally_team roster so someone removed from
     // the manager list drops out of this footer instead of lingering
     // forever off old personalStreaks/managerGrades history.
-    const activeManagerNames = new Set(users.filter(u => u.role === 'manager').map(u => u.name));
+    const activeManagerNames = new Set([...users.filter(u => u.role === 'manager').map(u => u.name), ...(tlClosers || []), ...(tlClosingRow && tlClosingRow.manager_name ? [tlClosingRow.manager_name] : [])]);
     const names = new Set([...Object.keys(personalStreaks || {}), ...Object.keys(managerGrades || {})].filter(n => activeManagerNames.has(n)));
     if (!names.size) return '';
     const entries = Array.from(names).map(name => [name, personalStreaks[name] || null, (managerGrades || {})[name] || null]);
@@ -8359,13 +8373,14 @@ async function sendDailyChecklistReport(dateStr, closingPenaltyExtraFields) {
   dateStr = dateStr || getTodayStr();
   const prevDateObj = new Date(dateStr + 'T12:00:00'); prevDateObj.setDate(prevDateObj.getDate() - 1);
   const closingDateStr = prevDateObj.toISOString().slice(0, 10);
-  const [openingRow, closingRow, walkthroughScore, managerGrades, tlOpeningRow, tlClosingRow] = await Promise.all([
+  const [openingRow, closingRow, walkthroughScore, managerGrades, tlOpeningRow, tlClosingRow, tlClosers] = await Promise.all([
     fetchSignedOffChecklistRow('manager_opening', dateStr),
     fetchSignedOffChecklistRow('manager_closing', closingDateStr),
     fetchLatestManagerScore(closingDateStr),
     fetchManagerGrades(),
     fetchSignedOffChecklistRow('teamlead_opening', dateStr),
     fetchSignedOffChecklistRow('teamlead_closing', closingDateStr),
+    fetchRecentTeamLeadClosers(),
   ]);
   // A Team Lead close (shared-code Team Lead page) counts as last night's
   // close when no manager closing was signed off.
@@ -8453,7 +8468,7 @@ async function sendDailyChecklistReport(dateStr, closingPenaltyExtraFields) {
     return;
   }
   const streakInfo = { current: checklistStreak.current, record: checklistStreak.record, isNewRecord, streakBroken, brokenStreakLength };
-  const html = buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, closingRow, streakInfo, walkthroughScore, closingPenaltyExtraFields, personalStreaks, managerGrades, tlOpeningRow, tlClosingRow);
+  const html = buildDailyChecklistReportHTML(dateStr, closingDateStr, openingRow, closingRow, streakInfo, walkthroughScore, closingPenaltyExtraFields, personalStreaks, managerGrades, tlOpeningRow, tlClosingRow, tlClosers);
 
   // Sent via a raw fetch() rather than emailjs.send() so the request shape
   // is fully under our control. This used to pass keepalive:true (to
