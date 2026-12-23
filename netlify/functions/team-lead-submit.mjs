@@ -6,6 +6,8 @@ import { loadTeamLeads, teamLeadEmail } from '../lib/team-lead-roster.mjs';
 // Clean template that honors {{to_email}} with no hardcoded Cc (same one the
 // inventory emails use). The shift report template ignores to_email.
 const EMAILJS_COPY_TEMPLATE_ID = 'template_mau6cu9';
+// Meg gets every closing checklist copy too (the template already Cc's Ally).
+const COPY_ALSO_TO = 'meg@rallypickleball.com';
 
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_yuz9zab';
 const EMAILJS_TEMPLATE_ID = process.env.EMAILJS_SHIFT_REPORT_TEMPLATE_ID || 'template_0nxwpkt';
@@ -226,7 +228,7 @@ async function sendClosingCopy(reportData, date, lists, name, serviceKey) {
         template_params: {
           subject: `Your Closing Checklist - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`,
           message: closingCopyHtml(reportData, date, lists, name),
-          to_email: to,
+          to_email: `${to},${COPY_ALSO_TO}`,
         },
       }),
     });
