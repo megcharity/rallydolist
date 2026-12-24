@@ -799,6 +799,8 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .inv-table td{padding:8px 12px;font-size:13px;vertical-align:middle;}
 .inv-table td.num{text-align:right;}
 .inv-table .inv-pname{font-weight:700;color:var(--teal);}
+.inv-seasonal-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#4e622c;color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;vertical-align:middle;}
+.inv-spirit{margin-left:6px;font-size:11px;color:rgba(23,72,84,.4);}
 .inv-well-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--teal);color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;}
 .inv-table .inv-flagline{display:block;font-size:10.5px;color:#c0491f;font-weight:600;margin-top:1px;}
 .inv-count-input,.inv-order-input,.inv-units-input{width:62px;padding:5px 7px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;text-align:right;font-family:'DM Sans',sans-serif;}
@@ -1047,7 +1049,8 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
     <div class="fg full" id="if-unit-case-row" style="display:none;"><label>How many in a case? <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 6 for a case of 6 cartons; lets you count full cases plus loose)</span></label><input id="if-unit-case-size" type="number" min="1" step="1" placeholder="e.g. 6"/></div>
     <div class="fg full" id="if-reorder-row"><label>Reorder at <span style="font-weight:400;color:rgba(23,72,84,.4);">(order when the count is at or below this, in the same unit as par — leave blank for the default)</span></label><input id="if-reorder" type="number" min="0" step="any" oninput="invRpChipsSync()"/><div class="if-rp-chips" id="if-rp-chips"></div></div>
     <div class="fg full if-bar-only"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-batched" style="width:16px;height:16px;"/> Batched item</label></div>
-    <div class="fg full if-bar-only" id="if-well-row"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-well" style="width:16px;height:16px;"/> Well (house pour) <span style="font-weight:400;color:rgba(23,72,84,.4);">— listed first in its category with a Well tag</span></label></div>
+    <div class="fg full if-bar-only" id="if-well-row"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--teal);"><input type="checkbox" id="if-well" style="width:16px;height:16px;"/> Well (house pour) <span style="font-weight:400;color:rgba(23,72,84,.4);">— shows in the Well group</span></label></div>
+    <div class="fg full if-bar-only" id="if-seasonal-row"><label style="display:flex;align-items:center;gap:8px;font-weight:600;color:#4e622c;"><input type="checkbox" id="if-seasonal" style="width:16px;height:16px;"/> Rally Seasonal <span style="font-weight:400;color:rgba(23,72,84,.4);">— used in this season's Rally Seasonal cocktails</span></label></div>
     <div class="fg full if-bar-only"><label>Case Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — e.g. 24 for a case of 24 cans/bottles)</span></label><input id="if-case-size" type="number" min="1" step="1" placeholder="e.g. 24" oninput="invCaseSizeChanged()"/></div>
     <div class="fg full if-bar-only"><label>Keg Size <span style="font-weight:400;color:rgba(23,72,84,.4);">(optional — set this if it's a draft keg)</span></label>
       <select id="if-keg-size" onchange="invCaseSizeChanged()">
@@ -10028,7 +10031,15 @@ const INV_CATEGORIES_LAST = ['Juices, Garnishes'];
 // Liquor categories show in this order (by type of spirit); others follow A–Z.
 const INV_CATEGORIES_FIRST = ['Vodka', 'Gin', 'Tequila & Mezcal', 'Whiskey', 'Rum & Brandy', 'Liqueurs & Aperitifs'];
 const invHasWellColumn = () => invItems.some(i => Object.prototype.hasOwnProperty.call(i, 'is_well'));
-const invWellTag = it => it && it.is_well ? '<span class="inv-well-tag" title="House pour">Well</span>' : '';
+const invWellTag = it => (it && it.is_well ? '<span class="inv-well-tag" title="House pour">Well</span>' : '')
+  + (it && it.is_seasonal ? '<span class="inv-seasonal-tag" title="Used in this season\'s Rally Seasonal cocktails">Rally Seasonal</span>' : '');
+const invHasSeasonalColumn = () => invItems.some(i => Object.prototype.hasOwnProperty.call(i, 'is_seasonal'));
+// Bar liquor shows in three groups (2026-12-24): Well (house pours), Backbar
+// (every other spirit) and Specialty (liqueurs & aperitifs). The spirit-type
+// category still decides Backbar vs Specialty and the order inside a group.
+const INV_BAR_GROUPS = ['Well', 'Backbar', 'Specialty'];
+const invBarGroup = it => it.is_well ? 'Well' : (it.category === 'Liqueurs & Aperitifs' ? 'Specialty' : 'Backbar');
+const invSpiritRank = it => { const i = INV_CATEGORIES_FIRST.indexOf(it.category); return i < 0 ? 99 : i; };
 function invToggleSection(st) {
   invSectionsOn[st] = !invSectionsOn[st];
   invApplyFilters();
@@ -10445,8 +10456,11 @@ function renderInvBeverages() {
     if(!stItems.length) return;
     if(INV_SUBTABS.length > 1) rows += `<tr class="inv-section-head"><td colspan="9">${INV_SUBTAB_LABEL[st]}</td></tr>`;
     const cats = {};
-    stItems.forEach(it => { (cats[it.category || 'Uncategorized'] = cats[it.category || 'Uncategorized'] || []).push(it); });
+    const isBar = st === 'bar';
+    const groupOf = it => isBar ? invBarGroup(it) : (it.category || 'Uncategorized');
+    stItems.forEach(it => { (cats[groupOf(it)] = cats[groupOf(it)] || []).push(it); });
     Object.keys(cats).sort((a, b) => {
+      if(isBar) return INV_BAR_GROUPS.indexOf(a) - INV_BAR_GROUPS.indexOf(b);
       const fa = INV_CATEGORIES_FIRST.indexOf(a), fb = INV_CATEGORIES_FIRST.indexOf(b);
       if(fa >= 0 || fb >= 0) return (fa < 0 ? 99 : fa) - (fb < 0 ? 99 : fb);
       const la = INV_CATEGORIES_LAST.includes(a), lb = INV_CATEGORIES_LAST.includes(b);
@@ -10456,7 +10470,7 @@ function renderInvBeverages() {
       return a.localeCompare(b);
     }).forEach(cat => {
       rows += `<tr class="inv-cat-head" data-sub-tab="${st}"><td colspan="9">${calEsc(cat)}</td></tr>`;
-      cats[cat].sort((a,b) => (!!b.is_well - !!a.is_well) || a.name.localeCompare(b.name)).forEach(it => {
+      cats[cat].sort((a,b) => isBar ? ((invSpiritRank(a) - invSpiritRank(b)) || a.name.localeCompare(b.name)) : ((!!b.is_well - !!a.is_well) || a.name.localeCompare(b.name))).forEach(it => {
         const flags = invFlagsFor(it);
         const cnt = invCountFor(it.id, invWeekEnding);
         const caseTracked = invIsCaseTracked(it);
@@ -10507,7 +10521,7 @@ function renderInvBeverages() {
           ? `<span class="inv-vendor-val" title="Click to change the vendor" onclick="openInvItemForm(${it.id})">${calEsc(it.vendor)}</span>`
           : `<span class="inv-vendor-val inv-vendor-unset" title="Click to set a vendor" onclick="openInvItemForm(${it.id})">+ Set vendor</span>`;
         rows += `<tr data-item-id="${it.id}" data-sub-tab="${st}" data-name="${calEsc(it.name).toLowerCase()}" data-needs-count="${needsCount}" data-flagged="${flags.length>0}" data-paused="${isPaused}"${isPaused ? ' class="inv-row-paused"' : ''}>
-          <td><span class="inv-pname">${calEsc(it.name)}</span>${invWellTag(it)}${pausedBadge}${flagsHtml}</td>
+          <td><span class="inv-pname">${calEsc(it.name)}</span>${isBar && cat !== 'Specialty' && it.category ? `<span class="inv-spirit">${calEsc(it.category)}</span>` : ''}${invWellTag(it)}${pausedBadge}${flagsHtml}</td>
           <td><span class="inv-crit ${it.criticality}">${it.criticality}</span></td>
           <td>${vendorCell}</td>
           <td class="num"><span class="inv-par-val" title="Click to override the par" onclick="openInvItemForm(${it.id})">${parLabel}</span>${kegTracked ? '' : `<div class="inv-reorder-note" title="Order when at or below this (${typeof it.reorder_at === 'number' ? 'set for this item' : 'default'}) — click to change" onclick="openInvItemForm(${it.id})">order at ≤ ${invReorderAt(it)}</div>`}</td>
@@ -10826,6 +10840,7 @@ function openInvItemForm(id) {
   document.getElementById('if-par').value = item ? item.par : 1;
   document.getElementById('if-batched').checked = !!(item && item.batched);
   document.getElementById('if-well').checked = !!(item && item.is_well);
+  document.getElementById('if-seasonal').checked = !!(item && item.is_seasonal);
   const codeMatch = item && item.item_code && item.item_code.trim().match(/^x(\d+)$/);
   const kegSizeVal = (item && item.item_code && INV_KEG_SIZES.includes(item.item_code.trim())) ? item.item_code.trim() : '';
   document.getElementById('if-case-size').value = codeMatch ? codeMatch[1] : '';
@@ -10884,6 +10899,7 @@ function invFormSectionChanged() {
   document.getElementById('if-unit-case-row').style.display = sectionVal === 'cafe' ? '' : 'none';
   document.querySelectorAll('#inv-item-form-modal .if-bar-only').forEach(el => { el.style.display = unitSection ? 'none' : ''; });
   if(!invHasWellColumn()) document.getElementById('if-well-row').style.display = 'none';
+  if(!invHasSeasonalColumn()) document.getElementById('if-seasonal-row').style.display = 'none';
   invCaseSizeChanged();
 }
 function closeInvItemForm(ev) { if(ev && ev.target.id !== 'inv-item-form-modal') return; document.getElementById('inv-item-form-modal').style.display = 'none'; }
@@ -10909,6 +10925,7 @@ async function saveInvItem() {
     vendor: document.getElementById('if-vendor').value.trim() || null,
   };
   if(invHasWellColumn()) payload.is_well = unitSection ? false : document.getElementById('if-well').checked;
+  if(invHasSeasonalColumn()) payload.is_seasonal = unitSection ? false : document.getElementById('if-seasonal').checked;
   if(invHasReorderColumn()) {
     const r = document.getElementById('if-reorder').value.trim();
     payload.reorder_at = r === '' || isNaN(parseFloat(r)) ? null : Math.max(0, parseFloat(r));
