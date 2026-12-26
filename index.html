@@ -1456,8 +1456,13 @@ const PINS = { manager:'1011', training:'1234' };
 const EP  = {low:10,med:25,high:50,xl:80};
 const EL  = {low:'Low <30min',med:'Medium 1-3hr',high:'High 4-6hr',xl:'XL 6+hr'};
 const EC  = {low:'bdg-low',med:'bdg-med',high:'bdg-high',xl:'bdg-xl'};
-const AVATAR_COLORS = ['#dbeafe','#fce7f3','#dcfce7','#fef3c7','#ede9fe','#ffedd5','#e0f2fe','#d1fae5','#fee2e2','#f3f4f6'];
-const AVATAR_TEXT   = ['#1d4ed8','#be185d','#15803d','#b45309','#7c3aed','#c2410c','#0369a1','#065f46','#b91c1c','#374151'];
+const AVATAR_COLORS = ['#dbeafe','#fce7f3','#dcfce7','#fef3c7','#ede9fe','#ffedd5','#e0f2fe','#d1fae5','#fee2e2','#f3f4f6','#ccfbf1'];
+const AVATAR_TEXT   = ['#1d4ed8','#be185d','#15803d','#b45309','#7c3aed','#c2410c','#0369a1','#065f46','#b91c1c','#374151','#0f766e'];
+// Managers get a fixed, distinct colour (2026-12-26): the first-letter hash
+// below gave Kevin & Ally, Meg & Murphy, and Barrett & Laura the same one.
+// Everyone else keeps the hash. Index 10 (teal) is only used here.
+const AVATAR_FIXED = { 'Kevin':0, 'Ally':10, 'Meg Charity':4, 'Murphy':2, 'Rosie':1, 'Barrett':9, 'Laura':3, 'Sarah':5 };
+const avatarIdx = name => { const n = String(name || ''); return Object.prototype.hasOwnProperty.call(AVATAR_FIXED, n) ? AVATAR_FIXED[n] : ((n.charCodeAt(0) || 0) % 10); };
 
 // ─── STATE ──────────────────────────────────────────────────────────────────
 let users=[], tasks=[], compLog=[];
@@ -1680,7 +1685,7 @@ function computeLeaderboardPts() {
   });
   // Also check compLog for any extra entries
 }
-function avatarStyle(u,i){const idx=(u.name.charCodeAt(0)||i)%AVATAR_COLORS.length;return`background:${AVATAR_COLORS[idx]};color:${AVATAR_TEXT[idx]};`;}
+function avatarStyle(u,i){const idx=avatarIdx(u.name);return`background:${AVATAR_COLORS[idx]};color:${AVATAR_TEXT[idx]};`;}
 function initials(name){return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
 function daysToMonday(){const nxt=new Date();const days=(8-nxt.getDay())%7||7;nxt.setDate(nxt.getDate()+days);nxt.setHours(0,0,0,0);return Math.ceil((nxt-now())/86400000);}
 function workersHTML(t){
@@ -1818,7 +1823,7 @@ function openTaskModal(id){
   const asgDiv=document.getElementById('tm-assignee');
   const asgUser=t.claimedBy?users.find(u=>u.id===t.claimedBy):(t.assignedTo?users.find(u=>u.id===t.assignedTo):null);
   if(asgUser){
-    const avIdx=(asgUser.name.charCodeAt(0)||0)%AVATAR_COLORS.length;
+    const avIdx=avatarIdx(asgUser.name);
     const asgLbl=t.claimedBy?'Picked up by':'Assigned to';
     asgDiv.style.display='block';
     asgDiv.innerHTML=`<div class="tm-assignee-hl" style="background:${AVATAR_COLORS[avIdx]};"><span class="tm-assignee-av" style="background:${AVATAR_TEXT[avIdx]};color:#fff;">${initials(asgUser.name)}</span><div><div class="tm-assignee-lbl" style="color:${AVATAR_TEXT[avIdx]};">${asgLbl.toUpperCase()}</div><div class="tm-assignee-nm" style="color:${AVATAR_TEXT[avIdx]};">${asgUser.name}</div></div></div>`;
@@ -5629,7 +5634,7 @@ function renderMgrManagerTasks(){
     // usual pastel-bg avatar elsewhere) so it pops against the chip's own
     // soft pastel background — this is meant to read at a glance, not
     // blend in like the smaller avatars on the Leaderboard/Roster.
-    const avIdx = assigned ? (assigned.name.charCodeAt(0)||0) % AVATAR_COLORS.length : 0;
+    const avIdx = assigned ? avatarIdx(assigned.name) : 0;
     const assigneeChip = assigned ? `
       <div class="ov-assignee-chip" style="background:${AVATAR_COLORS[avIdx]};">
         <span class="ov-assignee-av" style="background:${AVATAR_TEXT[avIdx]};color:#fff;">${initials(assigned.name)}</span>
@@ -8505,6 +8510,15 @@ async function sendDailyChecklistReport(dateStr, closingPenaltyExtraFields) {
     });
     if (res.ok) {
       console.log('Daily checklist report email sent ✓');
+      // Last night's closer was a Team Lead: send them this same report so
+      // they can see how their close went. The server checks everything
+      // (who closed, their email, not already sent); never blocks Opening.
+      if (tlClosingRow) {
+        fetch('/.netlify/functions/team-lead-morning-report', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: dateStr, html }),
+        }).then(r => r.json()).then(r => console.log('Team Lead morning report', r)).catch(e => console.warn('Team Lead morning report failed', e));
+      }
     } else {
       console.warn('Daily checklist report email failed', res.status, await res.text().catch(() => ''));
       showToast('⚠️ Daily report email failed — send manually if needed');
@@ -9478,7 +9492,7 @@ function renderCalGrid() {
       const seenMgr = new Set();
       const uniqueAssignees = dayTasks.filter(t => { if(seenMgr.has(t.mgr_id)) return false; seenMgr.add(t.mgr_id); return true; });
       const avsHtml = uniqueAssignees.slice(0,3).map(t => {
-        const avIdx = (t.mgr_name.charCodeAt(0)||0) % AVATAR_COLORS.length;
+        const avIdx = avatarIdx(t.mgr_name);
         return `<span class="cal-task-av" style="background:${AVATAR_TEXT[avIdx]};color:#fff;" title="${calEsc(t.mgr_name)}">${initials(t.mgr_name)}</span>`;
       }).join('');
       taskBadgeHtml = `<div class="cal-task-badge" onclick="calShowDayTasks('${dateStr}',event)"><span class="cal-task-avs">${avsHtml}</span>${dayTasks.length>1 ? dayTasks.length+' Due' : 'Due'}</div>`;
@@ -11416,7 +11430,7 @@ const tbCanSee = (viewer, person) => !!person && viewer === person;
 const tbVisibleTo = (t, viewer) => !t.is_private || tbCanSee(viewer, t.owner) || tbCanSee(viewer, t.assignee);
 const tbYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const tbInitials = n => (n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-const tbAvatar = name => { const i = (name.charCodeAt(0) || 0) % AVATAR_COLORS.length; return `<span class="tb-who" style="background:${AVATAR_TEXT[i]}" title="${calEsc(name)}">${tbInitials(name)}</span>`; };
+const tbAvatar = name => { const i = avatarIdx(name); return `<span class="tb-who" style="background:${AVATAR_TEXT[i]}" title="${calEsc(name)}">${tbInitials(name)}</span>`; };
 
 function tbRecentDone(t) {
   if (t.status !== 'done') return true;

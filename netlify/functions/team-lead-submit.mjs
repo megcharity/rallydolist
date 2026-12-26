@@ -1,13 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, DEFAULT_OPENING, DEFAULT_CLOSING, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
 import { resolveReportDate, reportDateNow } from '../lib/team-lead-dates.mjs';
-import { loadTeamLeads, teamLeadEmail } from '../lib/team-lead-roster.mjs';
-
-// Clean template that honors {{to_email}} with no hardcoded Cc (same one the
-// inventory emails use). The shift report template ignores to_email.
-const EMAILJS_COPY_TEMPLATE_ID = 'template_mau6cu9';
-// Meg gets every closing checklist copy too (the template already Cc's Ally).
-const COPY_ALSO_TO = 'meg@rallypickleball.com';
 
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_yuz9zab';
 const EMAILJS_TEMPLATE_ID = process.env.EMAILJS_SHIFT_REPORT_TEMPLATE_ID || 'template_0nxwpkt';
@@ -197,52 +190,6 @@ function reportHtml(data, date, lists = { opening: DEFAULT_OPENING, closing: DEF
   ]);
 }
 
-// Just the closing checklist, emailed to the Team Lead who closed.
-function closingCopyHtml(data, date, lists, name) {
-  const day = new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York',
-  });
-  const checklist = data.team_lead_closing_checklist || {};
-  const items = [...lists.closing, REPORT_SENT_ITEM];
-  const missed = items.filter(({ id }) => !checklist[id]).length;
-  return emailShell('Your Closing Checklist', `${html(day)} · ${html(name)}`, [
-    block(`<div style="font-size:15px;font-weight:bold;margin-bottom:10px;color:${missed ? '#a3401f' : '#4e622c'};">${missed ? `${missed} item${missed === 1 ? '' : 's'} not checked off` : 'Every item checked off ✓'}</div>
-      ${checkTable(items, checklist, { size: 14, highlight: true })}`, { top: false }),
-    data.pm_shift_notes ? block(`${heading('Your closing notes', '#174854', 14)}<div style="font-size:14px;">${html(data.pm_shift_notes)}</div>`) : '',
-    block('Thanks for closing tonight. The full shift report went to the managers.', { bg: '#f0e9da', pad: '14px 24px' }),
-  ], 560);
-}
-
-// Never throws: the copy is a nice-to-have and must not block the report.
-async function sendClosingCopy(reportData, date, lists, name, serviceKey) {
-  const to = teamLeadEmail(await loadTeamLeads(path => supabaseFetch(path, { serviceKey })), name);
-  if (!to) return '';
-  try {
-    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        service_id: EMAILJS_SERVICE_ID,
-        template_id: EMAILJS_COPY_TEMPLATE_ID,
-        user_id: EMAILJS_PUBLIC_KEY,
-        template_params: {
-          subject: `Your Closing Checklist - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`,
-          message: closingCopyHtml(reportData, date, lists, name),
-          to_email: `${to},${COPY_ALSO_TO}`,
-        },
-      }),
-    });
-    if (!response.ok) {
-      console.error('Closing checklist copy failed', response.status, await response.text().catch(() => ''));
-      return '';
-    }
-    return name;
-  } catch (error) {
-    console.error('Closing checklist copy failed', error);
-    return '';
-  }
-}
-
 const todayInCharlotte = () => reportDateNow();
 
 async function supabaseFetch(path, { method = 'GET', body, serviceKey } = {}) {
@@ -418,8 +365,7 @@ async function submitSharedReport(request, headers) {
     if (!Array.isArray(emailMarkRows) || !emailMarkRows.length) {
       throw new Error('Email was sent, but its delivery status could not be saved');
     }
-    const copySentTo = await sendClosingCopy(reportData, date, lists, pmEntry.name, serviceKey);
-    return Response.json({ sent: true, copySentTo }, { status: 200, headers });
+    return Response.json({ sent: true }, { status: 200, headers });
   } catch (error) {
     console.error('Team Lead shift report submission failed', error);
     if (emailLockAcquired && !emailAccepted) {

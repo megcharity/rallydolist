@@ -228,7 +228,7 @@
       form += `<div class="section-title">Events & Programming</div>${renderProgramming(prefix)}`;
       form += `<div class="section-title">Team</div><div class="grid">
         ${field(`${prefix}_host_desk`, 'Host Desk')}${pm ? field(`${prefix}_captains`, 'Captain(s)') : field(`${prefix}_cafe`, 'Café')}
-        ${pm && (state.team_lead_names || []).length ? select(`${prefix}_team_lead`, 'Team Lead (you get a copy of the closing checklist)', [...state.team_lead_names, ...(value(`${prefix}_team_lead`) && !state.team_lead_names.includes(value(`${prefix}_team_lead`)) ? [value(`${prefix}_team_lead`)] : [])]) : field(`${prefix}_team_lead`, 'Team Lead')}
+        ${pm && (state.team_lead_names || []).length ? select(`${prefix}_team_lead`, 'Team Lead (you get the morning checklist report)', [...state.team_lead_names, ...(value(`${prefix}_team_lead`) && !state.team_lead_names.includes(value(`${prefix}_team_lead`)) ? [value(`${prefix}_team_lead`)] : [])]) : field(`${prefix}_team_lead`, 'Team Lead')}
         ${field(`${prefix}_swarmer`, 'Swarmer')}${field(`${prefix}_bar`, 'Bar')}
         ${field(`${prefix}_staffing`, 'Staffing adjustments', 'text', true)}
         ${area(`${prefix}_coaching`, 'Coaching & feedback notes', true)}
@@ -522,7 +522,7 @@
         state.pm.checklist = { ...(state.pm.checklist || {}), tl_report_sent: true };
         render();
         const saveStatus = document.getElementById('save-status');
-        if (saveStatus) saveStatus.textContent = result.alreadySent ? 'Report was already emailed ✓' : `Report emailed ✓${result.copySentTo ? ` · checklist copy sent to ${result.copySentTo}` : ''}`;
+        if (saveStatus) saveStatus.textContent = result.alreadySent ? 'Report was already emailed ✓' : 'Report emailed ✓';
       } catch (error) {
         console.error('Team Lead report email failed', error);
         if (status) status.textContent = `Saved, but email failed: ${error.message}. Retry when ready.`;
