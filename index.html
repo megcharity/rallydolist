@@ -1456,12 +1456,12 @@ const PINS = { manager:'1011', training:'1234' };
 const EP  = {low:10,med:25,high:50,xl:80};
 const EL  = {low:'Low <30min',med:'Medium 1-3hr',high:'High 4-6hr',xl:'XL 6+hr'};
 const EC  = {low:'bdg-low',med:'bdg-med',high:'bdg-high',xl:'bdg-xl'};
-const AVATAR_COLORS = ['#dbeafe','#fce7f3','#dcfce7','#fef3c7','#ede9fe','#ffedd5','#e0f2fe','#d1fae5','#fee2e2','#f3f4f6','#ccfbf1'];
-const AVATAR_TEXT   = ['#1d4ed8','#be185d','#15803d','#b45309','#7c3aed','#c2410c','#0369a1','#065f46','#b91c1c','#374151','#0f766e'];
+const AVATAR_COLORS = ['#dbeafe','#fce7f3','#dcfce7','#fef3c7','#ede9fe','#ffedd5','#e0f2fe','#d1fae5','#fee2e2','#f3f4f6','#ccfbf1','#ede4d8'];
+const AVATAR_TEXT   = ['#1d4ed8','#be185d','#15803d','#b45309','#7c3aed','#c2410c','#0369a1','#065f46','#b91c1c','#374151','#0f766e','#713f12'];
 // Managers get a fixed, distinct colour (2026-12-26): the first-letter hash
 // below gave Kevin & Ally, Meg & Murphy, and Barrett & Laura the same one.
 // Everyone else keeps the hash. Index 10 (teal) is only used here.
-const AVATAR_FIXED = { 'Kevin':0, 'Ally':10, 'Meg Charity':4, 'Murphy':2, 'Rosie':1, 'Barrett':9, 'Laura':3, 'Sarah':5 };
+const AVATAR_FIXED = { 'Kevin':0, 'Ally':5, 'Meg Charity':1, 'Murphy':2, 'Rosie':4, 'Barrett':9, 'Laura':11, 'Sarah':10 };
 const avatarIdx = name => { const n = String(name || ''); return Object.prototype.hasOwnProperty.call(AVATAR_FIXED, n) ? AVATAR_FIXED[n] : ((n.charCodeAt(0) || 0) % 10); };
 
 // ─── STATE ──────────────────────────────────────────────────────────────────
