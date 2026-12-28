@@ -11269,16 +11269,11 @@ function invBuildOrderEmailHTML(weekEnding, sections, submittedBy) {
   const allRows = INV_SUBTABS.reduce((acc, st) => acc.concat(sections[st]), []);
   const totalItems = allRows.length;
   const showAbc = invGroup === 'bar';
-  const rowHtml = r => `
-    <tr>
-      <td style="padding:8px 0;font-size:13px;color:#174854;border-bottom:1px solid #e8e0d4;">${calEsc(r.name)}</td>
-      <td style="padding:8px 0;font-size:11.5px;color:#999;border-bottom:1px solid #e8e0d4;">${calEsc(r.section)}</td>
-      ${showAbc ? `<td style="padding:8px 0;font-size:12px;color:#999;border-bottom:1px solid #e8e0d4;">${r.abcCode ? calEsc(r.abcCode) : '—'}</td>` : ''}
-      <td style="padding:8px 0;font-size:12.5px;color:${r.vendor ? '#4e622c' : '#c0491f'};border-bottom:1px solid #e8e0d4;">${r.vendor ? calEsc(r.vendor) : '⚠ not set'}</td>
-      <td style="padding:8px 0;font-size:13px;color:#999;border-bottom:1px solid #e8e0d4;text-align:right;">${calEsc(r.parLabel)}</td>
-      <td style="padding:8px 0;font-size:13px;color:#999;border-bottom:1px solid #e8e0d4;text-align:right;">${calEsc(r.onHandLabel)}</td>
-      <td style="padding:8px 0;font-size:13px;font-weight:600;color:#174854;border-bottom:1px solid #e8e0d4;text-align:right;white-space:nowrap;">${calEsc(r.orderLabel)}</td>
-    </tr>`;
+  // Kept compact on purpose (2026-12-28): EmailJS rejects a message over
+  // 50 KB, and fully inline-styled rows hit ~59 KB at 68 bar items. Cell
+  // borders/padding come from the <style> block below (Outlook, Gmail and
+  // Apple Mail all honour it); each cell only carries what differs.
+  const rowHtml = r => `<tr><td class="n">${calEsc(r.name)}</td><td class="s">${calEsc(r.section)}</td>${showAbc ? `<td class="s">${r.abcCode ? calEsc(r.abcCode) : '—'}</td>` : ''}<td class="s" style="color:${r.vendor ? '#4e622c' : '#c0491f'}">${r.vendor ? calEsc(r.vendor) : '⚠ not set'}</td><td class="r">${calEsc(r.parLabel)}</td><td class="r">${calEsc(r.onHandLabel)}</td><td class="r o">${calEsc(r.orderLabel)}</td></tr>`;
   const listBlock = allRows.length ? `
   <tr><td style="padding:20px 32px 0;">
     <table width="100%" cellpadding="0" cellspacing="0">
@@ -11297,6 +11292,7 @@ function invBuildOrderEmailHTML(weekEnding, sections, submittedBy) {
 
   return `<!DOCTYPE html>
 <html>
+<head><style>td.n,td.s,td.r{padding:7px 4px 7px 0;border-bottom:1px solid #e8e0d4;font-size:13px;color:#999}td.n{color:#174854}td.s{font-size:12px}td.r{text-align:right}td.o{font-weight:600;color:#174854;white-space:nowrap}</style></head>
 <body style="margin:0;padding:0;background:#f5f0e8;font-family:'Helvetica Neue',Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0e8;padding:24px 0;">
 <tr><td align="center">
