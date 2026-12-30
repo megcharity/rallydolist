@@ -7548,11 +7548,26 @@ function renderChecklist(signedOff = false) {
 }
 
 // ── OPENING PHOTOS (Manager Opening only) ──────────────────────
+// Photos upload and attach to the in-progress checklist row the moment
+// they're added (2026-12-28). They used to sit only in memory until
+// sign-off, so any page refresh before then (e.g. tapping "a new version
+// is ready") silently dropped them and the opening was signed off with no
+// photos. Uploads are chained so sign-off can wait for any still running.
+let clPhotoUploading = Promise.resolve();
 function clHandlePhotoInput(ev) {
   const files = Array.from(ev.target.files || []);
   clPendingPhotos.push(...files);
   ev.target.value = ''; // allow re-selecting the same file later
   renderClPhotoThumbs();
+  clPhotoUploading = clPhotoUploading.then(clUploadAndAttachPhotos).catch(e => console.warn('Photo attach failed', e));
+}
+async function clUploadAndAttachPhotos() {
+  const urls = await uploadPendingClPhotos();
+  if(!urls.length) return;
+  clUploadedPhotoUrls = clUploadedPhotoUrls.concat(urls);
+  renderClPhotoThumbs();
+  const saved = await saveClProgress(false, {}, clUploadedPhotoUrls);
+  showToast(saved ? `📷 Photo${urls.length===1?'':'s'} saved ✓` : '⚠ Photos uploaded but not saved to the checklist yet — they will be attached at sign-off');
 }
 function clRemovePendingPhoto(idx) {
   clPendingPhotos.splice(idx, 1);
@@ -7576,7 +7591,8 @@ async function uploadPendingClPhotos() {
   const token = (window.RallyAuth && window.RALLY_SUPABASE_ANON_KEY) || KEY;
   const urls = [];
   let failCount = 0;
-  for(const file of clPendingPhotos) {
+  const batch = clPendingPhotos.slice(); // photos added mid-upload stay pending for the next pass
+  for(const file of batch) {
     try {
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
       const path = `manager_opening/${getTodayStr()}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
@@ -7590,7 +7606,7 @@ async function uploadPendingClPhotos() {
     } catch(e) { console.warn('Photo upload failed', e); failCount++; }
   }
   if(failCount) showToast(`⚠ ${failCount} photo${failCount===1?'':'s'} failed to upload`);
-  clPendingPhotos = [];
+  clPendingPhotos = clPendingPhotos.filter(f => !batch.includes(f));
   renderClPhotoThumbs();
   return urls;
 }
@@ -8729,6 +8745,7 @@ async function signOffChecklist() {
       if(res.cancelled) return;
       const msg = incomplete > 0 ? `${incomplete} items not completed. Sign off anyway?` : 'Sign off this checklist?';
       if(!confirm(msg)) return;
+      await clPhotoUploading;
       const photoUrls = clUploadedPhotoUrls.concat(await uploadPendingClPhotos());
       const saved = await saveClProgress(true, res.extraFields, photoUrls);
       if(!saved) { showToast('⚠ Sign-off failed to save — check connection and try again'); return; }
@@ -8841,7 +8858,8 @@ async function signOffChecklist() {
         if(!selectedCloseRating) { document.getElementById('close-rating-err').textContent = 'Please rate the close before signing off.'; return; }
         const closeNotes = document.getElementById('close-notes').value.trim();
         overlay.remove();
-        const photoUrls = clUploadedPhotoUrls.concat(await uploadPendingClPhotos());
+        await clPhotoUploading;
+      const photoUrls = clUploadedPhotoUrls.concat(await uploadPendingClPhotos());
         const saved = await saveClProgress(true, {}, photoUrls);
         if(!saved) { resolve('savefailed'); return; }
         await submitWalkthroughScore(closer, selectedCloseRating, closeNotes);
