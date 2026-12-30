@@ -9,12 +9,15 @@
 // It never sends anywhere else, and at most once per close.
 import { loadTeamLeads, teamLeadEmail } from '../lib/team-lead-roster.mjs';
 import { previousDate } from '../lib/team-lead-dates.mjs';
+import { LIST_TEMPLATE_ID } from '../lib/email-lists.mjs';
 
 const SUPABASE_URL = 'https://dndnkvxefjgcufllkkpj.supabase.co';
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_yuz9zab';
 const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY || 'Xv8PW_nj-tZKsC279';
-// "Rally Inventory" template: honors {{to_email}}.
-const EMAILJS_TEMPLATE_ID = 'template_mau6cu9';
+// The To/Cc list template (To = {{to_email}}, Cc = {{cc_email}}, left
+// empty here) so this goes to the Team Lead only. Until that exists,
+// "Rally Inventory", which honors {{to_email}} but always Ccs Ally.
+const EMAILJS_TEMPLATE_ID = LIST_TEMPLATE_ID || 'template_mau6cu9';
 const MAX_HTML = 60000;
 const SENT_KEY = '_morning_report_sent_at';
 
@@ -90,7 +93,7 @@ export default async function handler(request) {
         service_id: EMAILJS_SERVICE_ID,
         template_id: EMAILJS_TEMPLATE_ID,
         user_id: EMAILJS_PUBLIC_KEY,
-        template_params: { subject: `Daily Checklist Report - ${date}`, message: html, to_email: to },
+        template_params: { subject: `Daily Checklist Report - ${date}`, message: html, to_email: to, cc_email: '' },
       }),
     });
     if (!response.ok) {

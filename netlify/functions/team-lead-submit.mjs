@@ -1,3 +1,4 @@
+import { sendToList } from '../lib/email-lists.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { loadTeamLeadChecklists, DEFAULT_OPENING, DEFAULT_CLOSING, REPORT_SENT_ITEM } from '../lib/team-lead-checklists.mjs';
 import { resolveReportDate, reportDateNow } from '../lib/team-lead-dates.mjs';
@@ -330,7 +331,12 @@ async function submitSharedReport(request, headers) {
     }
 
     const lists = await loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey }));
-    const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    // Stored distribution list first (2026-12-30); the old fixed-recipient
+    // template only if the list isn't set up.
+    const listSubject = `Rally Shift Report - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long' })}`;
+    const listHtml = reportHtml(reportData, date, lists);
+    const sentToList = await sendToList(path => supabaseFetch(path, { serviceKey }), 'rally_shift_report', listSubject, listHtml).catch(error => { console.warn('List send failed, using template', error.message); return false; });
+    const emailResponse = sentToList ? { ok: true } : await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -338,8 +344,8 @@ async function submitSharedReport(request, headers) {
         template_id: EMAILJS_TEMPLATE_ID,
         user_id: EMAILJS_PUBLIC_KEY,
         template_params: {
-          subject: `Rally Shift Report - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long' })}`,
-          message: reportHtml(reportData, date, lists),
+          subject: listSubject,
+          message: listHtml,
           to_email: '',
         },
       }),
@@ -514,7 +520,10 @@ export default async function handler(request) {
       });
     }
 
-    const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    const authSubject = `Rally Shift Report - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long' })}`;
+    const authHtml = reportHtml(reportData, date, await loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey })));
+    const authSentToList = await sendToList(path => supabaseFetch(path, { serviceKey }), 'rally_shift_report', authSubject, authHtml).catch(error => { console.warn('List send failed, using template', error.message); return false; });
+    const emailResponse = authSentToList ? { ok: true } : await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -522,8 +531,8 @@ export default async function handler(request) {
         template_id: EMAILJS_TEMPLATE_ID,
         user_id: EMAILJS_PUBLIC_KEY,
         template_params: {
-          subject: `Rally Shift Report - ${new Date(`${date}T12:00:00-04:00`).toLocaleDateString('en-US', { weekday: 'long' })}`,
-          message: reportHtml(reportData, date, await loadTeamLeadChecklists(path => supabaseFetch(path, { serviceKey }))),
+          subject: authSubject,
+          message: authHtml,
           to_email: '',
         },
       }),

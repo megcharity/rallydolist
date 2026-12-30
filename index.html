@@ -3717,7 +3717,7 @@ async function srSubmitPM() {
   srRerender();
   showToast('Shift report submitted ✅');
   // Send email report
-  try { await srSendEmail(); } catch(e) { console.warn('Email send failed', e); }
+  try { await srSendEmail(); } catch(e) { console.warn('Email send failed', e); showToast('⚠ The shift report email did not send — try Resend, or tell Meg'); }
 }
 
 async function srSendEmail(dateOverride) {
@@ -3978,6 +3978,20 @@ async function srSendEmail(dateOverride) {
 </body>
 </html>`;
 
+  // The normal send goes through the server's stored distribution list
+  // (2026-12-30: the EmailJS template's To/Cc fields ran out of room). A
+  // single-person resend, or any server problem, uses the old template so
+  // the report always goes out.
+  if(!srEmailRecipient) {
+    try {
+      const r = await fetch('/.netlify/functions/shift-report-email', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ report: 'rally', date, subject: `Rally Shift Report - ${dayName}`, html }),
+      });
+      if(r.ok) { console.log('Shift report email sent to list ✓'); return; }
+      console.warn('List send unavailable, using template', r.status, await r.text().catch(()=>''));
+    } catch(e) { console.warn('List send failed, using template', e); }
+  }
   await emailjs.send('service_yuz9zab', 'template_0nxwpkt', {
     subject: `Rally Shift Report - ${dayName}`,
     message: html,
